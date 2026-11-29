@@ -79,7 +79,7 @@
 
 ## D-014 — Wi-Fi enablement and receiver entry flow
 - Date: 2026-11-29
-- Decision: Receive attempts to enable Wi-Fi when activated. If Android blocks the operation, the app opens Wi-Fi settings and resumes on return. An already-connected DIRECT-WHIP network bypasses the credential overlay.
+- Decision: If Wi-Fi is off when Share/Receive is activated, open Android Wi-Fi settings and resume the role when the user returns. Android 10+ blocks ordinary apps from directly enabling Wi-Fi. An already-connected DIRECT-WHIP network bypasses the credential overlay.
 - Rationale: The toggle should initiate the requested service flow rather than require the user to pre-enable Wi-Fi or repeat the action after settings.
 - Status: Implemented in v0.4.0 source; device verification pending.
 
