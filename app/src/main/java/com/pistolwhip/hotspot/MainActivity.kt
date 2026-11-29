@@ -181,6 +181,11 @@ class MainActivity : ComponentActivity() {
             return
         }
         pendingShareAfterWifi = true
+        if (Build.VERSION.SDK_INT >= 29) {
+            // Android 10+ blocks ordinary apps from toggling Wi-Fi directly.
+            startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+            return
+        }
         val enabled = runCatching { wifi.setWifiEnabled(true) }.getOrDefault(false)
         if (enabled) mainHandler.postDelayed({
             if (wifi.isWifiEnabled && pendingShareAfterWifi) startShareAfterWifiEnabled()
@@ -203,8 +208,7 @@ class MainActivity : ComponentActivity() {
         State.setReceive(this, true)
         val wifi = getSystemService(Context.WIFI_SERVICE) as WifiManager
         if (!wifi.isWifiEnabled) {
-            val enabled = runCatching { wifi.setWifiEnabled(true) }.getOrDefault(false)
-            if (enabled) {
+            if (Build.VERSION.SDK_INT < 29 && runCatching { wifi.setWifiEnabled(true) }.getOrDefault(false)) {
                 State.setReceiveMessage("Turning Wi-Fi on; preparing the network list")
                 mainHandler.postDelayed({ if (wifi.isWifiEnabled) openReceiveFlow() else openWifiSettingsForReceive() }, 3000)
             } else openWifiSettingsForReceive()
