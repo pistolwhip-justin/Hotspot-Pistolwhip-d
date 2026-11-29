@@ -36,7 +36,7 @@ Development proceeds through readiness-gated phases. The v0.1.x and v0.2.0 relea
 
 ## Phase 2 corrective iteration — Receive UX (v0.4.0)
 
-User device feedback identified Wi-Fi enablement, credential-to-association handoff and manual Wi-Fi connection detection failures. This corrective iteration adds app-assisted Wi-Fi enablement with a system fallback, a DIRECT-WHIP scan/QR/manual picker, a password/auto-reconnect step, location-aware network callbacks and automatic detection after connecting through Android settings. The release gate is a successful CI build/test and a published test APK; real two-device association and tunnel traffic remain a separate physical acceptance gate.
+User device feedback identified Wi-Fi enablement, credential-to-association handoff and manual Wi-Fi connection detection failures. This corrective iteration adds the Android Wi-Fi settings handoff required by Android 10+ Wi-Fi toggle restrictions, a DIRECT-WHIP scan/QR/manual picker, a password/auto-reconnect step, location-aware network callbacks and automatic detection after connecting through Android settings. The release gate is a successful CI build/test and a published test APK; real two-device association and tunnel traffic remain a separate physical acceptance gate.
 
 ## Phase 3 — diagnostics and resilience (not part of this release)
 
