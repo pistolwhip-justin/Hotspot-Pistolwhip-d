@@ -55,8 +55,8 @@ Use two real Android phones and the same test APK.
 ## v0.4.0 Receive UX regression checks
 
 - Main dashboard content starts below status bar with additional top spacing.
-- Share activation attempts Wi-Fi enablement; when blocked, system Wi-Fi settings opens and the app starts Share after Wi-Fi is enabled and the user returns.
-- Receive activation attempts Wi-Fi enablement; when blocked, system Wi-Fi settings opens and the flow resumes on return.
+- On Android 10+, Share activation opens system Wi-Fi settings when Wi-Fi is off; Share starts after the user enables Wi-Fi and returns.
+- On Android 10+, Receive activation opens system Wi-Fi settings when Wi-Fi is off; the flow resumes on return.
 - Receive network overlay lists DIRECT-WHIP scan results, allows QR scan/rescan/manual entry and opens Android Wi-Fi settings fallback.
 - QR parsing prepopulates SSID and password on the password step; selecting a scan result opens the password step.
 - Auto-reconnect is checked by default and is scoped to the active Receive session; no credentials are persisted.
