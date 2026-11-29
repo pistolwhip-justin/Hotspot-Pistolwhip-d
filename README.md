@@ -1,6 +1,6 @@
 # 📡 Hotspot Pistolwhip'd
 
-![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white) ![Status](https://img.shields.io/badge/status-Phase%201%20%26%202%20test%20APK%20published-orange)
+![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white) ![Status](https://img.shields.io/badge/status-v0.4.0%20Receive%20UX%20test%20build-orange)
 
 A standalone Android app from Pistol Whip Productions for sharing one phone's internet connection with nearby phones over a direct Wi-Fi Direct group—without using Android's conventional Hotspot/tethering transport.
 
@@ -10,7 +10,9 @@ A standalone Android app from Pistol Whip Productions for sharing one phone's in
 - A fresh session passphrase is generated and shown only after group creation and the SOCKS endpoint are ready.
 - The Share SOCKS5 TCP/UDP listener binds to the group-owner P2P interface.
 - Credentials can be copied, displayed as a standard Wi-Fi QR code, or sent through Android's Sharesheet. No destination app list is hard-coded; Android offers compatible installed apps and the user chooses.
-- Receive can scan the Share QR code or accept manual SSID/password entry. Android owns network approval and association. The request is local-only; devices without concurrent local-only Wi-Fi support may need the system Wi-Fi settings fallback.
+- Receive attempts to enable Wi-Fi when the toggle is activated; if Android blocks the change, it opens Wi-Fi settings and resumes when you return.
+- Receive offers a nearby DIRECT-WHIP network list, QR scanning, and a manual-entry fallback. Selecting a network opens a password step with active-session auto-reconnect checked by default.
+- Receive can detect a DIRECT-WHIP network connected manually through Android Wi-Fi settings and continue into endpoint verification and the VPN/tunnel.
 - After the expected group and Share endpoint are verified, Receive requests Android VPN consent and starts the native TUN-to-SOCKS5 tunnel.
 - The receiver tunnel supports TCP, UDP, DNS and IPv4/IPv6 routing as the underlying network permits.
 - One Share toggle and one Receive toggle remain independent. Quick Settings tile taps toggle only their role; long-press and persistent notification taps open the app.
@@ -18,16 +20,18 @@ A standalone Android app from Pistol Whip Productions for sharing one phone's in
 
 ## 📦 Phase 1 & 2 test APK
 
-**v0.3.0 — Wi-Fi Direct Share + Receive**
+**v0.4.0 — Receive connection-flow fixes**
 
-- [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.3.0)
-- [Direct APK asset](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.3.0/Hotspot-Pistolwhipd-v0.3.0-debug.apk)
+Build/release status: CI and release publication pending.
+
+- [v0.4.0 release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.0)
+- Direct APK asset link will be added after release metadata is verified.
 
 This is a debug-signed sideload test APK, not a production or Play Store release. If Android refuses to update an older build because its debug signing certificate differs, uninstall the previous test build and install v0.3.0.
 
 ## 📱 Test on two Android phones
 
-1. Install the same v0.3.0 APK on both phones.
+1. Install the same v0.4.0 APK on both phones.
 2. On phone A, turn Share on. Confirm the displayed network name is exactly DIRECT-WHIP-[phonename] and the conventional Android Hotspot was not enabled by the app.
 3. Use the displayed QR code or Android Sharesheet to send only the SSID/password to phone B.
 4. On phone B, turn Receive on, scan the QR or enter the credentials, and approve Android's Wi-Fi connection prompt.
@@ -63,7 +67,9 @@ GitHub Actions runs the dependency checksum checks, unit tests and APK assembly 
 
 ## ⚠️ Limitations
 
-- Android/Samsung owns Wi-Fi Direct group formation, network association, Wi-Fi settings and background execution. Receiver association depends on device support for a secondary local-only Wi-Fi connection; Android may reject the app-assisted request on some devices, in which case use the system Wi-Fi settings fallback.
+- Android/Samsung owns Wi-Fi Direct, Wi-Fi settings and background execution. App-assisted Wi-Fi enablement may be blocked by Android even when Wi-Fi control access is granted; the app then hands off to settings.
+- Wi-Fi scan results require Android's location permission and may also require Location Services to be enabled. Some devices do not expose Wi-Fi Direct group-owner networks to ordinary Wi-Fi scanning or `WifiNetworkSpecifier`; connect through Android Wi-Fi settings and return to the app if needed.
+- Auto-reconnect is limited to the active Receive service session; credentials are not saved by the app.
 - Android 10+ is required for the custom group SSID and app-assisted association.
 - Physical two-device TCP/UDP/DNS forwarding, IPv6 and long-duration Samsung behavior must be validated separately from CI.
 - No kill switch is implemented; if the VPN service exits, Android may restore normal routing.
