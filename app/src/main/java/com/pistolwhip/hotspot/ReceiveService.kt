@@ -138,23 +138,23 @@ class ReceiveService : Service() {
     ): ConnectivityManager.NetworkCallback {
         if (Build.VERSION.SDK_INT >= 31) {
             return object : ConnectivityManager.NetworkCallback(ConnectivityManager.NetworkCallback.FLAG_INCLUDE_LOCATION_INFO) {
-                override fun onAvailable(network: Network) = onAvailable.invoke(network)
+                override fun onAvailable(network: Network) = availableAction.invoke(network)
                 override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) =
                     capabilitiesAction.invoke(network, networkCapabilities)
-                override fun onLost(network: Network) = onLost.invoke(network)
+                override fun onLost(network: Network) = lostAction.invoke(network)
                 override fun onUnavailable() = unavailableAction.invoke()
                 override fun onLinkPropertiesChanged(network: Network, linkProperties: android.net.LinkProperties) =
                     linkPropertiesAction.invoke(network, linkProperties)
             }
         }
         return object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) = onAvailable.invoke(network)
+            override fun onAvailable(network: Network) = availableAction.invoke(network)
             override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) =
-                onCapabilitiesChanged.invoke(network, networkCapabilities)
-            override fun onLost(network: Network) = onLost.invoke(network)
-            override fun onUnavailable() = onUnavailable.invoke()
+                capabilitiesAction.invoke(network, networkCapabilities)
+            override fun onLost(network: Network) = lostAction.invoke(network)
+            override fun onUnavailable() = unavailableAction.invoke()
             override fun onLinkPropertiesChanged(network: Network, linkProperties: android.net.LinkProperties) =
-                onLinkPropertiesChanged.invoke(network, linkProperties)
+                linkPropertiesAction.invoke(network, linkProperties)
         }
     }
 
@@ -162,7 +162,7 @@ class ReceiveService : Service() {
         val cm = connectivity ?: return
         State.setReceive(this, true)
         val callback = makeNetworkCallback(
-            onAvailable = { network ->
+            availableAction = { network ->
                 val ssid = readSsid(network)
                 if (ssid?.startsWith(WifiCredentialRules.SSID_PREFIX) == true) {
                     currentNetwork = network
@@ -171,7 +171,7 @@ class ReceiveService : Service() {
                     executor.execute { verifyNetworkAndStartTunnel(network, ssid) }
                 }
             },
-            onCapabilitiesChanged = { network, _ ->
+            capabilitiesAction = { network, _ ->
                 if (network == currentNetwork) {
                     val ssid = readSsid(network) ?: currentSsid
                     if (ssid?.startsWith(WifiCredentialRules.SSID_PREFIX) == true) {
@@ -188,7 +188,7 @@ class ReceiveService : Service() {
                     }
                 }
             },
-            onLost = { network ->
+            lostAction = { network ->
                 if (network == currentNetwork) {
                     currentNetwork = null
                     stopTunnel()
