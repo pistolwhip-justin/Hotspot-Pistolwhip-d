@@ -89,15 +89,15 @@ class ReceiveService : Service() {
                 .setNetworkSpecifier(specifier)
                 .build()
             val callback = makeNetworkCallback(
-                onAvailable = { network ->
+                availableAction = { network ->
                     currentNetwork = network
                     currentSsid = ssid
                     executor.execute { verifyNetworkAndStartTunnel(network, ssid) }
                 },
-                onCapabilitiesChanged = { network, _ ->
+                capabilitiesAction = { network, _ ->
                     if (network == currentNetwork) executor.execute { verifyNetworkAndStartTunnel(network, ssid) }
                 },
-                onLost = { network ->
+                lostAction = { network ->
                     if (network == currentNetwork) {
                         currentNetwork = null
                         stopTunnel()
@@ -110,7 +110,7 @@ class ReceiveService : Service() {
                         }
                     }
                 },
-                onUnavailable = {
+                unavailableAction = {
                     update(false, "Android could not associate with that local Wi-Fi Direct group; try Android Wi-Fi settings")
                     State.setReceive(this, false)
                     stopSelf()
@@ -130,21 +130,21 @@ class ReceiveService : Service() {
     }
 
     private fun makeNetworkCallback(
-        onAvailable: (Network) -> Unit = {},
-        onCapabilitiesChanged: (Network, NetworkCapabilities) -> Unit = { _, _ -> },
-        onLost: (Network) -> Unit = {},
-        onUnavailable: () -> Unit = {},
-        onLinkPropertiesChanged: (Network, android.net.LinkProperties) -> Unit = { _, _ -> }
+        availableAction: (Network) -> Unit = {},
+        capabilitiesAction: (Network, NetworkCapabilities) -> Unit = { _, _ -> },
+        lostAction: (Network) -> Unit = {},
+        unavailableAction: () -> Unit = {},
+        linkPropertiesAction: (Network, android.net.LinkProperties) -> Unit = { _, _ -> }
     ): ConnectivityManager.NetworkCallback {
         if (Build.VERSION.SDK_INT >= 31) {
             return object : ConnectivityManager.NetworkCallback(ConnectivityManager.NetworkCallback.FLAG_INCLUDE_LOCATION_INFO) {
                 override fun onAvailable(network: Network) = onAvailable.invoke(network)
                 override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) =
-                    onCapabilitiesChanged.invoke(network, networkCapabilities)
+                    capabilitiesAction.invoke(network, networkCapabilities)
                 override fun onLost(network: Network) = onLost.invoke(network)
-                override fun onUnavailable() = onUnavailable.invoke()
+                override fun onUnavailable() = unavailableAction.invoke()
                 override fun onLinkPropertiesChanged(network: Network, linkProperties: android.net.LinkProperties) =
-                    onLinkPropertiesChanged.invoke(network, linkProperties)
+                    linkPropertiesAction.invoke(network, linkProperties)
             }
         }
         return object : ConnectivityManager.NetworkCallback() {
@@ -195,7 +195,7 @@ class ReceiveService : Service() {
                     update(false, "Wi-Fi Direct connection lost")
                 }
             },
-            onLinkPropertiesChanged = { network, _ ->
+            linkPropertiesAction = { network, _ ->
                 if (network == currentNetwork) executor.execute { verifyNetworkAndStartTunnel(network, currentSsid.orEmpty()) }
             }
         )
