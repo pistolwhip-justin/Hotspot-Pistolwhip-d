@@ -51,3 +51,21 @@ Use two real Android phones and the same test APK.
 - Published APK asset: [Hotspot-Pistolwhipd-v0.3.0-debug.apk](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.3.0/Hotspot-Pistolwhipd-v0.3.0-debug.apk)
 - APK SHA-256 verified against GitHub release asset metadata: `05825d3ce36867127399dec05bfb5045e00c9d1fd3c5f92453e817b1c0a19138`. The downloaded artifact ZIP digest also matched its Actions artifact metadata; extracted APK ZIP integrity passed.
 - Physical two-device Wi-Fi Direct, TCP/UDP/DNS and Samsung background behavior: pending user testing; not inferred from CI.
+
+## v0.4.0 Receive UX regression checks
+
+- Main dashboard content starts below status bar with additional top spacing.
+- Share activation attempts Wi-Fi enablement; when blocked, system Wi-Fi settings opens and the app starts Share after Wi-Fi is enabled and the user returns.
+- Receive activation attempts Wi-Fi enablement; when blocked, system Wi-Fi settings opens and the flow resumes on return.
+- Receive network overlay lists DIRECT-WHIP scan results, allows QR scan/rescan/manual entry and opens Android Wi-Fi settings fallback.
+- QR parsing prepopulates SSID and password on the password step; selecting a scan result opens the password step.
+- Auto-reconnect is checked by default and is scoped to the active Receive session; no credentials are persisted.
+- A network connected manually through Android settings is detected after return and starts the existing-network monitor without requiring a second toggle.
+- API 31+ network callbacks request location-aware Wi-Fi information so the SSID can be validated before endpoint probing.
+- Physical device acceptance remains pending: confirm actual network association from scan selection and QR, then verify tunnel health and TCP/UDP/DNS traffic. CI cannot prove OEM Wi-Fi Direct compatibility.
+
+## v0.4.0 results
+
+- Source branch: `fix/receive-connection-flow-v0.4.0`.
+- Build/test/release status: pending GitHub Actions validation and published APK.
+- Physical two-device validation: not performed by CI; pending user test.
