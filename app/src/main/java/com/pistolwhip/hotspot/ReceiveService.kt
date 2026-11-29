@@ -22,7 +22,6 @@ import java.util.concurrent.Executors
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
-import java.util.concurrent.TimeUnit
 import hev.htproxy.TProxyService
 
 /** Receiver-side network association, endpoint validation and VPN lifecycle. */
