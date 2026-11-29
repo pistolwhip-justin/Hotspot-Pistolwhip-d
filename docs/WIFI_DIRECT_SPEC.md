@@ -38,12 +38,14 @@ The QR payload must use the standard Wi-Fi QR format with WPA/WPA2-compatible cr
 
 ## Receive behavior
 
-1. If Wi-Fi is disabled, provide an Android Wi-Fi settings handoff; do not claim that the app can silently enable Wi-Fi on modern Android.
-2. Read the currently connected Wi-Fi SSID and validate the `DIRECT-WHIP-` prefix when a network is already connected.
-3. If there is no matching connection, offer QR scanning or manual SSID/password entry.
-4. Pass the selected credentials to Android through a local-only `WifiNetworkSpecifier` connection request (remove `NET_CAPABILITY_INTERNET`). Android owns the system approval and association. Do not enumerate the complete saved-network list or silently select credentials from it. Devices without secondary local-only Wi-Fi concurrency may return unavailable; offer the Android Wi-Fi settings fallback.
-5. Start the receiver VPN only after Android reports association with the expected group and the endpoint is reachable. The VPN must be authorized and established before the tunnel is reported active.
-6. The receiver VPN must not be started while the user is still entering or selecting Wi-Fi credentials.
+1. On Receive activation, if Wi-Fi is off, open Android Wi-Fi settings and resume the flow when the user returns. Android 10+ blocks ordinary apps from directly enabling Wi-Fi; do not rely on Wi-Fi control special access to bypass this platform restriction.
+2. If already connected to a DIRECT-WHIP- network, bypass the credential overlay and begin group/endpoint verification.
+3. Otherwise show a network-selection overlay populated from available scan results filtered to DIRECT-WHIP networks, with QR scanning, rescan, manual entry and an Android Wi-Fi settings fallback.
+4. Selecting a network or scanning its QR advances to a password screen. QR credentials prefill the SSID and passphrase. The password screen includes an auto-reconnect checkbox, checked by default; reconnect retries are maintained only while the Receive service is active and credentials remain in memory.
+5. Pass the selected credentials to Android through a local-only WifiNetworkSpecifier request (remove NET_CAPABILITY_INTERNET). Android owns approval and association. Do not enumerate saved networks or silently select them. If the request is unavailable or the device cannot associate with the Wi-Fi Direct group, report that state and allow the user to connect in Android Wi-Fi settings.
+6. When the user returns after connecting through Android settings, detect the current DIRECT-WHIP network using location-aware network callbacks and start monitoring automatically.
+7. Start the receiver VPN only after Android reports association with the expected group and the Share endpoint is reachable. The VPN must be authorized and established before the tunnel is reported active.
+8. The receiver VPN must not be started while the user is still entering or selecting Wi-Fi credentials.
 
 A saved group may be rejoined automatically by Android itself. The app should observe and validate that connection rather than reimplement Android's saved-network selection.
 
@@ -81,6 +83,12 @@ Where the platform supports user-approved temporary or saved configuration, pres
 - Receive is collapsed when inactive and expands when the expected network is connected and the tunnel is being established/active.
 - Phase 1/2 Share shows credentials and confirmed P2P endpoint details. The compact verbose diagnostic layout modeled on the supplied Wi-Fi information screenshot is deferred.
 - Do not display instructional filler inside the active Share panel.
+
+## Receive UX corrections — 2026-11-29
+
+- When Wi-Fi is off, Receive opens Android Wi-Fi settings and resumes on return. Android 10+ prevents ordinary apps from directly enabling Wi-Fi.
+- The receive overlay shows discovered DIRECT-WHIP networks, QR scanning, rescanning, manual entry and a system Wi-Fi settings fallback. Network selection/QR advances to the password step; auto-reconnect is checked by default and applies only while the Receive service is active.
+- Wi-Fi scanning requires runtime location permission and may require Location Services. Android/OEM behavior can prevent a Wi-Fi Direct group from appearing in scan results or accepting an app-assisted network request; manual Android Wi-Fi association remains a fallback.
 
 ## Explicit exclusions
 

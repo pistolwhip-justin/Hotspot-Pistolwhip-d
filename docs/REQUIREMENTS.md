@@ -24,8 +24,8 @@ The authoritative Wi-Fi Direct behavior is described in [WIFI_DIRECT_SPEC.md](WI
 
 ## Phase 2 — Receive and tunnel
 
-15. Receive detects and validates an already-connected `DIRECT-WHIP-` network, or offers QR scanning and manual credential entry.
-16. The app hands user-selected SSID/password to Android through a local-only WifiNetworkSpecifier request (the request removes INTERNET capability). Android owns connection approval and association; the app does not enumerate or silently select saved networks. Devices without supported local-only STA concurrency may reject the request; provide the Android Wi-Fi settings fallback.
+15. If Wi-Fi is off, Receive opens Android Wi-Fi settings (Android 10+ blocks ordinary apps from enabling Wi-Fi directly), then detects an already-connected `DIRECT-WHIP-` network or opens a network-selection overlay with nearby DIRECT-WHIP scan results, QR scanning, manual entry and Android Wi-Fi settings fallback.
+16. Selecting a scan result or scanning the Share QR code advances to a password step and passes the selected SSID/password to Android through a local-only WifiNetworkSpecifier request (remove INTERNET capability). Android owns approval and association. The password step includes auto-reconnect, checked by default; reconnect is active-session only and credentials are not persisted by the app. The app does not enumerate or silently select saved networks. Unsupported devices can use Android Wi-Fi settings; on return, Receive detects the connected DIRECT-WHIP network.
 17. Receive must not establish a VPN while the user is still entering credentials or before the expected Wi-Fi Direct network and Share endpoint are verified.
 18. Android VpnService consent is explicit. The VPN interface is established before the native tunnel starts.
 19. The receiver tunnel forwards TCP and UDP through the Share SOCKS5 endpoint and routes IPv4, IPv6 and DNS as supported by the selected network.
@@ -37,7 +37,7 @@ The authoritative Wi-Fi Direct behavior is described in [WIFI_DIRECT_SPEC.md](WI
 
 23. Preserve true-black AMOLED styling, system-scaled Roboto/system typography, Material 3 dynamic accents, compact responsive spacing and the existing independent Quick Settings tiles.
 24. Quick Settings tile taps toggle only their corresponding service; they do not open or foreground the app. Long-press opens the app through the tile settings activity. Persistent service notification taps open the app. Status-indicator taps do nothing.
-25. Android/Samsung owns Wi-Fi Direct, Wi-Fi enablement, system approval and background execution. Where the platform blocks an operation, report the limitation and provide a system handoff rather than claiming success.
+25. Android/Samsung owns Wi-Fi Direct, Wi-Fi enablement, system approval and background execution. On Android 10+, Wi-Fi cannot be enabled directly by ordinary apps; Share/Receive opens Android Wi-Fi settings and resumes on return. On older Android versions, the app may attempt the supported toggle API. Wi-Fi scan access requires runtime location permission and may depend on Location Services. Where platform operations are blocked, report the limitation and provide a system handoff.
 26. Android 10 or newer is required for custom Wi-Fi Direct group names and the app-assisted credential association flow. Older versions may use the manual Android Wi-Fi settings path where supported.
 
 ## Explicit exclusions

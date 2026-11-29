@@ -8,6 +8,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.VpnService
+import android.net.ConnectivityManager
+import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
@@ -43,8 +45,13 @@ class MainActivity : ComponentActivity() {
     private enum class PendingAction { NONE, SHARE, RECEIVE }
     private var pendingAction = PendingAction.NONE
     private var showCredentialDialog by mutableStateOf(false)
+    private var showCredentialPasswordStep by mutableStateOf(false)
     private var credentialSsid by mutableStateOf("")
     private var credentialPassword by mutableStateOf("")
+    private var availableWifiNetworks by mutableStateOf<List<String>>(emptyList())
+    private var scanningWifiNetworks by mutableStateOf(false)
+    private var wifiScanMessage by mutableStateOf("Scan for nearby DIRECT-WHIP networks")
+    private var pendingShareAfterWifi by mutableStateOf(false)
     private var awaitingWifiSettingsReturn = false
     private var vpnConsentInProgress = false
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -54,6 +61,10 @@ class MainActivity : ComponentActivity() {
         pendingAction = PendingAction.NONE
         if (granted) performAction(action)
         else State.setReceiveMessage("Nearby Wi-Fi permission was denied")
+    }
+
+    private val locationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) refreshWifiNetworks() else wifiScanMessage = "Android requires location permission to scan nearby Wi-Fi networks."
     }
 
     private val vpnConsentLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -73,6 +84,7 @@ class MainActivity : ComponentActivity() {
             if (credentials != null) {
                 credentialSsid = credentials.ssid
                 credentialPassword = credentials.passphrase
+                showCredentialPasswordStep = true
                 showCredentialDialog = true
             } else {
                 State.setReceiveMessage("QR code is not a valid DIRECT-WHIP Wi-Fi credential")
@@ -93,19 +105,27 @@ class MainActivity : ComponentActivity() {
                     showCredentialDialog = showCredentialDialog,
                     ssid = credentialSsid,
                     password = credentialPassword,
+                    passwordStep = showCredentialPasswordStep,
+                    availableNetworks = availableWifiNetworks,
+                    scanningNetworks = scanningWifiNetworks,
+                    wifiScanMessage = wifiScanMessage,
                     onSsidChange = { credentialSsid = it },
                     onPasswordChange = { credentialPassword = it },
                     onShare = { enabled -> toggleShare(enabled) },
                     onReceive = { enabled -> toggleReceive(enabled) },
-                    onConnect = { ssid, password -> connectToWifiDirect(ssid, password) },
+                    onConnect = { ssid, password, autoReconnect -> connectToWifiDirect(ssid, password, autoReconnect) },
                     onScan = { scanWifiQr() },
+                    onRefreshNetworks = { refreshWifiNetworks() },
+                    onSelectNetwork = { selected -> credentialSsid = selected; credentialPassword = ""; showCredentialPasswordStep = true },
+                    onBackToNetworks = { showCredentialPasswordStep = false; credentialPassword = "" },
                     onDismissCredentials = {
                         showCredentialDialog = false
+                        showCredentialPasswordStep = false
                         stopService(Intent(this, ReceiveService::class.java))
                         stopService(Intent(this, TunnelVpnService::class.java))
                         State.setReceive(this, false)
                     },
-                    onWifiSettings = { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
+                    onWifiSettings = { awaitingWifiSettingsReturn = true; startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
                 )
             }
         }
@@ -146,13 +166,31 @@ class MainActivity : ComponentActivity() {
 
     private fun performAction(action: PendingAction) {
         when (action) {
-            PendingAction.SHARE -> {
-                val intent = Intent(this, ShareService::class.java)
-                if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
-            }
+            PendingAction.SHARE -> startShareAfterWifiEnabled()
             PendingAction.RECEIVE -> requestVpnConsentOrContinue()
             PendingAction.NONE -> Unit
         }
+    }
+
+    private fun startShareAfterWifiEnabled() {
+        val wifi = getSystemService(Context.WIFI_SERVICE) as WifiManager
+        if (wifi.isWifiEnabled) {
+            pendingShareAfterWifi = false
+            val intent = Intent(this, ShareService::class.java)
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+            return
+        }
+        pendingShareAfterWifi = true
+        if (Build.VERSION.SDK_INT >= 29) {
+            // Android 10+ blocks ordinary apps from toggling Wi-Fi directly.
+            startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+            return
+        }
+        val enabled = runCatching { wifi.setWifiEnabled(true) }.getOrDefault(false)
+        if (enabled) mainHandler.postDelayed({
+            if (wifi.isWifiEnabled && pendingShareAfterWifi) startShareAfterWifiEnabled()
+            else if (pendingShareAfterWifi) startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+        }, 3000) else startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
     }
 
     private fun requestVpnConsentOrContinue() {
@@ -171,16 +209,12 @@ class MainActivity : ComponentActivity() {
         val wifi = getSystemService(Context.WIFI_SERVICE) as WifiManager
         if (!wifi.isWifiEnabled) {
             if (Build.VERSION.SDK_INT < 29 && runCatching { wifi.setWifiEnabled(true) }.getOrDefault(false)) {
-                State.setReceiveMessage("Wi-Fi is turning on; checking for the Share network")
-                mainHandler.postDelayed({ openReceiveFlow() }, 10_000)
-            } else {
-                awaitingWifiSettingsReturn = true
-                State.setReceiveMessage("Enable Wi-Fi in Android settings, then return to Receive")
-                startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
-            }
+                State.setReceiveMessage("Turning Wi-Fi on; preparing the network list")
+                mainHandler.postDelayed({ if (wifi.isWifiEnabled) openReceiveFlow() else openWifiSettingsForReceive() }, 3000)
+            } else openWifiSettingsForReceive()
             return
         }
-        val currentSsid = wifi.connectionInfo?.ssid.orEmpty().trim('"')
+        val currentSsid = findConnectedDirectSsid().orEmpty()
         if (currentSsid.startsWith(WifiCredentialRules.SSID_PREFIX)) {
             State.setReceive(this, true)
             State.setReceiveSsid(currentSsid)
@@ -190,13 +224,62 @@ class MainActivity : ComponentActivity() {
         } else {
             credentialSsid = ""
             credentialPassword = ""
-            State.setReceiveMessage("Scan the Share phone's QR code or enter its Wi-Fi credentials")
+            showCredentialPasswordStep = false
+            State.setReceiveMessage("Select the Share phone's DIRECT-WHIP network")
             showCredentialDialog = true
         }
     }
 
+    private fun openWifiSettingsForReceive() {
+        awaitingWifiSettingsReturn = true
+        State.setReceiveMessage("Turn Wi-Fi on in Android settings, then return here")
+        startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+    }
+
+    @Suppress("DEPRECATION")
+    private fun findConnectedDirectSsid(): String? {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val direct = cm.allNetworks.firstNotNullOfOrNull { network ->
+            val caps = cm.getNetworkCapabilities(network) ?: return@firstNotNullOfOrNull null
+            if (!caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) return@firstNotNullOfOrNull null
+            val info = caps.transportInfo as? WifiInfo
+            info?.ssid?.trim('"')?.takeIf { it.startsWith(WifiCredentialRules.SSID_PREFIX) }
+        }
+        if (direct != null) return direct
+        return (getSystemService(Context.WIFI_SERVICE) as WifiManager).connectionInfo?.ssid
+            ?.trim('"')?.takeIf { it.startsWith(WifiCredentialRules.SSID_PREFIX) }
+    }
+
+    private fun refreshWifiNetworks() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            return
+        }
+        val wifi = getSystemService(Context.WIFI_SERVICE) as WifiManager
+        scanningWifiNetworks = true
+        wifiScanMessage = "Scanning for DIRECT-WHIP networks…"
+        runCatching { wifi.startScan() }
+        mainHandler.postDelayed({
+            try {
+                availableWifiNetworks = wifi.scanResults.map { it.SSID.trim() }
+                    .filter { it.startsWith(WifiCredentialRules.SSID_PREFIX) }
+                    .distinct().sorted()
+                wifiScanMessage = if (availableWifiNetworks.isEmpty())
+                    "No DIRECT-WHIP network found. Ensure Share is active and scan again."
+                else "Select the Share phone's network."
+            } catch (_: SecurityException) {
+                wifiScanMessage = "Android did not allow Wi-Fi scan results. Open Wi-Fi settings to connect manually."
+            }
+            scanningWifiNetworks = false
+        }, 1800)
+    }
+
     override fun onResume() {
         super.onResume()
+        if (pendingShareAfterWifi) {
+            val wifi = getSystemService(Context.WIFI_SERVICE) as WifiManager
+            if (wifi.isWifiEnabled) startShareAfterWifiEnabled()
+        }
         if (State.receive(this) && !vpnConsentInProgress) {
             val vpnIntent = VpnService.prepare(this)
             if (vpnIntent != null) {
@@ -217,7 +300,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun connectToWifiDirect(ssid: String, password: String) {
+    private fun connectToWifiDirect(ssid: String, password: String, autoReconnect: Boolean) {
         val cleanSsid = ssid.trim()
         if (!cleanSsid.startsWith(WifiCredentialRules.SSID_PREFIX) ||
             !WifiCredentialRules.isValidPassphrase(password)
@@ -226,6 +309,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         showCredentialDialog = false
+        showCredentialPasswordStep = false
         State.setReceive(this, true)
         State.setReceiveSsid(cleanSsid)
         State.setReceiveMessage("Requesting Android Wi-Fi connection")
@@ -233,6 +317,7 @@ class MainActivity : ComponentActivity() {
             .setAction(ReceiveService.ACTION_CONNECT)
             .putExtra(ReceiveService.EXTRA_SSID, cleanSsid)
             .putExtra(ReceiveService.EXTRA_PASSWORD, password)
+            .putExtra(ReceiveService.EXTRA_AUTO_RECONNECT, autoReconnect)
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
     }
 
@@ -267,12 +352,19 @@ private fun Dashboard(
     showCredentialDialog: Boolean,
     ssid: String,
     password: String,
+    passwordStep: Boolean,
+    availableNetworks: List<String>,
+    scanningNetworks: Boolean,
+    wifiScanMessage: String,
     onSsidChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onShare: (Boolean) -> Unit,
     onReceive: (Boolean) -> Unit,
-    onConnect: (String, String) -> Unit,
+    onConnect: (String, String, Boolean) -> Unit,
     onScan: () -> Unit,
+    onRefreshNetworks: () -> Unit,
+    onSelectNetwork: (String) -> Unit,
+    onBackToNetworks: () -> Unit,
     onDismissCredentials: () -> Unit,
     onWifiSettings: () -> Unit
 ) {
@@ -291,10 +383,17 @@ private fun Dashboard(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         State.refresh(context)
     }
+    LaunchedEffect(showCredentialDialog, passwordStep) {
+        if (showCredentialDialog && !passwordStep) onRefreshNetworks()
+    }
 
     Surface(Modifier.fillMaxSize(), color = Color.Black) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 22.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(
+                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 24.dp,
+                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 22.dp,
+                start = 16.dp, end = 16.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -336,10 +435,18 @@ private fun Dashboard(
         CredentialDialog(
             ssid = ssid,
             password = password,
+            passwordStep = passwordStep,
+            availableNetworks = availableNetworks,
+            scanningNetworks = scanningNetworks,
+            wifiScanMessage = wifiScanMessage,
             onSsidChange = onSsidChange,
             onPasswordChange = onPasswordChange,
-            onConnect = { onConnect(ssid, password) },
+            onConnect = onConnect,
             onScan = onScan,
+            onRefreshNetworks = onRefreshNetworks,
+            onSelectNetwork = onSelectNetwork,
+            onBackToNetworks = onBackToNetworks,
+            onWifiSettings = onWifiSettings,
             onDismiss = onDismissCredentials
         )
     }
@@ -429,29 +536,77 @@ private fun ShareCredentialsPanel(ssid: String, passphrase: String, address: Str
 private fun CredentialDialog(
     ssid: String,
     password: String,
+    passwordStep: Boolean,
+    availableNetworks: List<String>,
+    scanningNetworks: Boolean,
+    wifiScanMessage: String,
     onSsidChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
-    onConnect: () -> Unit,
+    onConnect: (String, String, Boolean) -> Unit,
     onScan: () -> Unit,
+    onRefreshNetworks: () -> Unit,
+    onSelectNetwork: (String) -> Unit,
+    onBackToNetworks: () -> Unit,
+    onWifiSettings: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    var autoReconnect by remember { mutableStateOf(true) }
+    var manualEntry by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Connect to Share") },
+        title = { Text(if (passwordStep) "Connect to Share" else "Choose Wi-Fi network") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Scan the Share phone's Wi-Fi QR code or enter the credentials it displays.", fontSize = 12.sp)
-                OutlinedTextField(value = ssid, onValueChange = onSsidChange, label = { Text("Wi-Fi name (SSID)") }, singleLine = true)
-                OutlinedTextField(value = password, onValueChange = onPasswordChange, label = { Text("Password") }, singleLine = true)
-                OutlinedButton(onClick = onScan, modifier = Modifier.fillMaxWidth()) { Text("Scan QR code") }
+            Column(
+                Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                if (!passwordStep) {
+                    Text("Nearby DIRECT-WHIP networks", fontSize = 12.sp)
+                    Text(wifiScanMessage, fontSize = 11.sp, color = Color(0xffaaaaaa))
+                    if (scanningNetworks) CircularProgressIndicator(Modifier.size(22.dp))
+                    availableNetworks.forEach { network ->
+                        TextButton(onClick = { manualEntry = false; onSelectNetwork(network) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(network, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                    OutlinedButton(onClick = onRefreshNetworks, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (scanningNetworks) "Scanning…" else "Scan for Wi-Fi")
+                    }
+                    OutlinedButton(onClick = onScan, modifier = Modifier.fillMaxWidth()) { Text("Scan QR code") }
+                    OutlinedButton(onClick = onWifiSettings, modifier = Modifier.fillMaxWidth()) { Text("Open Android Wi-Fi settings") }
+                    TextButton(onClick = {
+                        manualEntry = true
+                        onSsidChange("")
+                        onPasswordChange("")
+                        onSelectNetwork("")
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Enter network manually") }
+                } else {
+                    Text("Network: ${ssid.ifBlank { "Enter SSID" }}", fontSize = 12.sp)
+                    if (manualEntry || ssid.isBlank()) {
+                        OutlinedTextField(value = ssid, onValueChange = onSsidChange, label = { Text("Wi-Fi name (SSID)") }, singleLine = true)
+                    }
+                    OutlinedTextField(value = password, onValueChange = onPasswordChange, label = { Text("Password") }, singleLine = true)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = autoReconnect, onCheckedChange = { autoReconnect = it })
+                        Text("Auto reconnect while Receive is active", fontSize = 11.sp)
+                    }
+                    Text("Android will ask to approve the connection. The tunnel starts after the DIRECT-WHIP network and Share endpoint are verified.", fontSize = 11.sp, color = Color(0xffaaaaaa))
+                }
             }
         },
         confirmButton = {
-            Button(
-                onClick = onConnect,
-                enabled = ssid.startsWith(WifiCredentialRules.SSID_PREFIX) && WifiCredentialRules.isValidPassphrase(password)
-            ) { Text("Connect") }
+            if (passwordStep) {
+                Button(
+                    onClick = { onConnect(ssid, password, autoReconnect) },
+                    enabled = ssid.startsWith(WifiCredentialRules.SSID_PREFIX) && WifiCredentialRules.isValidPassphrase(password)
+                ) { Text("Connect") }
+            } else {
+                TextButton(onClick = onRefreshNetworks) { Text("Refresh") }
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = {
+            if (passwordStep) TextButton(onClick = { manualEntry = false; onBackToNetworks() }) { Text("Back") }
+            else TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
     )
 }

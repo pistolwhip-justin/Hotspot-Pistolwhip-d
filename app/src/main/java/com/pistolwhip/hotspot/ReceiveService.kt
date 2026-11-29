@@ -29,6 +29,8 @@ class ReceiveService : Service() {
     @Volatile private var requestedNetworkCallback: ConnectivityManager.NetworkCallback? = null
     @Volatile private var monitorCallback: ConnectivityManager.NetworkCallback? = null
     @Volatile private var connectivity: ConnectivityManager? = null
+    @Volatile private var autoReconnect = true
+    @Volatile private var requestedPassword: String? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -44,6 +46,8 @@ class ReceiveService : Service() {
             ACTION_CONNECT -> {
                 val ssid = intent.getStringExtra(EXTRA_SSID).orEmpty()
                 val password = intent.getStringExtra(EXTRA_PASSWORD).orEmpty()
+                autoReconnect = intent.getBooleanExtra(EXTRA_AUTO_RECONNECT, true)
+                requestedPassword = password
                 requestSpecifiedNetwork(ssid, password)
             }
             ACTION_MONITOR -> monitorExistingNetwork()
@@ -84,30 +88,34 @@ class ReceiveService : Service() {
                 .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                 .setNetworkSpecifier(specifier)
                 .build()
-            val callback = object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) {
+            val callback = makeNetworkCallback(
+                availableAction = { network ->
                     currentNetwork = network
+                    currentSsid = ssid
                     executor.execute { verifyNetworkAndStartTunnel(network, ssid) }
-                }
-
-                override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                },
+                capabilitiesAction = { network, _ ->
                     if (network == currentNetwork) executor.execute { verifyNetworkAndStartTunnel(network, ssid) }
-                }
-
-                override fun onLost(network: Network) {
+                },
+                lostAction = { network ->
                     if (network == currentNetwork) {
                         currentNetwork = null
                         stopTunnel()
-                        update(false, "Wi-Fi Direct connection lost; waiting for Android to reconnect")
+                        update(false, "Wi-Fi Direct connection lost")
+                        if (autoReconnect && State.receive(this)) {
+                            executor.schedule({
+                                val retryPassword = requestedPassword
+                                if (retryPassword != null && State.receive(this)) requestSpecifiedNetwork(ssid, retryPassword)
+                            }, 3, TimeUnit.SECONDS)
+                        }
                     }
-                }
-
-                override fun onUnavailable() {
+                },
+                unavailableAction = {
                     update(false, "Android could not associate with that local Wi-Fi Direct group; try Android Wi-Fi settings")
-                    State.setReceive(this@ReceiveService, false)
+                    State.setReceive(this, false)
                     stopSelf()
                 }
-            }
+            )
             requestedNetworkCallback = callback
             cm.requestNetwork(request, callback, NETWORK_REQUEST_TIMEOUT_MS)
         } catch (error: SecurityException) {
@@ -121,36 +129,83 @@ class ReceiveService : Service() {
         }
     }
 
+    private fun makeNetworkCallback(
+        availableAction: (Network) -> Unit = {},
+        capabilitiesAction: (Network, NetworkCapabilities) -> Unit = { _, _ -> },
+        lostAction: (Network) -> Unit = {},
+        unavailableAction: () -> Unit = {},
+        linkPropertiesAction: (Network, android.net.LinkProperties) -> Unit = { _, _ -> }
+    ): ConnectivityManager.NetworkCallback {
+        if (Build.VERSION.SDK_INT >= 31) {
+            return object : ConnectivityManager.NetworkCallback(ConnectivityManager.NetworkCallback.FLAG_INCLUDE_LOCATION_INFO) {
+                override fun onAvailable(network: Network) = availableAction.invoke(network)
+                override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) =
+                    capabilitiesAction.invoke(network, networkCapabilities)
+                override fun onLost(network: Network) = lostAction.invoke(network)
+                override fun onUnavailable() = unavailableAction.invoke()
+                override fun onLinkPropertiesChanged(network: Network, linkProperties: android.net.LinkProperties) =
+                    linkPropertiesAction.invoke(network, linkProperties)
+            }
+        }
+        return object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = availableAction.invoke(network)
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) =
+                capabilitiesAction.invoke(network, networkCapabilities)
+            override fun onLost(network: Network) = lostAction.invoke(network)
+            override fun onUnavailable() = unavailableAction.invoke()
+            override fun onLinkPropertiesChanged(network: Network, linkProperties: android.net.LinkProperties) =
+                linkPropertiesAction.invoke(network, linkProperties)
+        }
+    }
+
     private fun monitorExistingNetwork() {
         val cm = connectivity ?: return
         State.setReceive(this, true)
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                val ssid = readSsid(network) ?: return
-                if (ssid.startsWith(WifiCredentialRules.SSID_PREFIX)) {
+        val callback = makeNetworkCallback(
+            availableAction = { network ->
+                val ssid = readSsid(network)
+                if (ssid?.startsWith(WifiCredentialRules.SSID_PREFIX) == true) {
                     currentNetwork = network
                     currentSsid = ssid
                     State.setReceiveSsid(ssid)
                     executor.execute { verifyNetworkAndStartTunnel(network, ssid) }
                 }
-            }
-
-            override fun onLost(network: Network) {
+            },
+            capabilitiesAction = { network, _ ->
+                if (network == currentNetwork) {
+                    val ssid = readSsid(network) ?: currentSsid
+                    if (ssid?.startsWith(WifiCredentialRules.SSID_PREFIX) == true) {
+                        currentSsid = ssid
+                        executor.execute { verifyNetworkAndStartTunnel(network, ssid) }
+                    }
+                } else {
+                    val ssid = readSsid(network)
+                    if (ssid?.startsWith(WifiCredentialRules.SSID_PREFIX) == true) {
+                        currentNetwork = network
+                        currentSsid = ssid
+                        State.setReceiveSsid(ssid)
+                        executor.execute { verifyNetworkAndStartTunnel(network, ssid) }
+                    }
+                }
+            },
+            lostAction = { network ->
                 if (network == currentNetwork) {
                     currentNetwork = null
                     stopTunnel()
                     update(false, "Wi-Fi Direct connection lost")
                 }
-            }
-
-            override fun onLinkPropertiesChanged(network: Network, linkProperties: android.net.LinkProperties) {
+            },
+            linkPropertiesAction = { network, _ ->
                 if (network == currentNetwork) executor.execute { verifyNetworkAndStartTunnel(network, currentSsid.orEmpty()) }
             }
-        }
+        )
         monitorCallback = callback
         try {
             cm.registerNetworkCallback(
-                NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),
+                NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .build(),
                 callback
             )
         } catch (_: Exception) { }
@@ -210,6 +265,15 @@ class ReceiveService : Service() {
         if (!State.receive(this) || network != currentNetwork) return
         if (!ssid.startsWith(WifiCredentialRules.SSID_PREFIX)) {
             update(false, "Connected network is not a DIRECT-WHIP- group")
+            return
+        }
+        val actualSsid = readSsid(network)
+        if (actualSsid != ssid) {
+            update(false, if (actualSsid.isNullOrBlank()) {
+                "Android has not exposed the connected Wi-Fi network name yet"
+            } else {
+                "Connected to $actualSsid, but Receive expected $ssid"
+            })
             return
         }
         val gateway = gatewayFor(network) ?: run {
@@ -339,6 +403,7 @@ class ReceiveService : Service() {
         const val ACTION_MONITOR = "com.pistolwhip.hotspot.MONITOR_WIFI_DIRECT"
         const val EXTRA_SSID = "wifi_direct_ssid"
         const val EXTRA_PASSWORD = "wifi_direct_password"
+        const val EXTRA_AUTO_RECONNECT = "wifi_direct_auto_reconnect"
         private const val NETWORK_REQUEST_TIMEOUT_MS = 45_000
     }
 }

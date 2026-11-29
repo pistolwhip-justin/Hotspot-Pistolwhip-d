@@ -76,3 +76,15 @@
 - Decision: Receive accepts QR/manual credentials and submits them through Android's supported Wi-Fi network request/association flow. Android owns approval and association; the app does not enumerate or silently select saved networks.
 - Rationale: Keep network selection user-approved and avoid bypassing Android's saved-network behavior.
 - Status: Accepted; implementation uses WifiNetworkSpecifier local-only request and requires physical-device validation.
+
+## D-014 — Wi-Fi enablement and receiver entry flow
+- Date: 2026-11-29
+- Decision: If Wi-Fi is off when Share/Receive is activated, open Android Wi-Fi settings and resume the role when the user returns. Android 10+ blocks ordinary apps from directly enabling Wi-Fi. An already-connected DIRECT-WHIP network bypasses the credential overlay.
+- Rationale: The toggle should initiate the requested service flow rather than require the user to pre-enable Wi-Fi or repeat the action after settings.
+- Status: Implemented in v0.4.0 source; device verification pending.
+
+## D-015 — Receive network picker and active-session reconnect
+- Date: 2026-11-29
+- Decision: The Receive overlay displays available DIRECT-WHIP scan results, QR scanning and manual entry; selecting a network/QR advances to a password screen with auto-reconnect checked by default. Android remains responsible for association. Reconnect is active-session only; the app does not persist credentials.
+- Rationale: Make the association flow discoverable while retaining Android's user-approved network control and the existing no-credential-persistence privacy boundary.
+- Status: Implemented in v0.4.0 source; physical association and tunnel verification pending
