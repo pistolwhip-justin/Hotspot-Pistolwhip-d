@@ -20,7 +20,7 @@ A standalone Android app from Pistol Whip Productions for sharing one phone's in
 
 ## 📦 Test APK — v0.4.1
 
-<text color="success">**Released and CI-verified:** v0.4.1 debug-signed sideload test APK.</text>
+**Released and CI-verified:** v0.4.1 debug-signed sideload test APK.
 
 - [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.1)
 - [Download v0.4.1 APK directly](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.1/Hotspot-Pistolwhipd-v0.4.1-debug.apk)
