@@ -223,7 +223,6 @@ class MainActivity : ComponentActivity() {
             showCredentialPasswordStep = false
             State.setReceiveMessage("Select the Share phone's DIRECT-WHIP network")
             showCredentialDialog = true
-            refreshWifiNetworks()
         }
     }
 
