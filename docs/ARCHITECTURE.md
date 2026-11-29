@@ -23,13 +23,13 @@ No credentials, phone number, hardware identifier or diagnostic data are include
 
 ## Receive association
 
-1. If Wi-Fi is off, the Activity opens Android Wi-Fi settings and resumes on return (Android 10+ blocks ordinary apps from enabling Wi-Fi directly). If a matching DIRECT-WHIP network is already connected, the Activity starts monitoring directly; otherwise it opens the network picker.
+1. If Wi-Fi is off, the Activity first calls the platform Wi-Fi enable API. If rejected, it opens the Wi-Fi system panel (full Wi-Fi settings fallback) and resumes the pending action when Wi-Fi becomes enabled. If a matching DIRECT-WHIP network is already connected, the Activity starts monitoring directly; otherwise it opens the network picker.
 2. The picker reads Wi-Fi scan results (filtered to DIRECT-WHIP) and offers QR scanning, manual entry and the Android Wi-Fi settings fallback. Android scan access requires runtime location permission and may depend on Location Services.
-3. QR credentials prefill the second-step SSID/password form. Auto-reconnect is checked by default and retries only while Receive is active; the app keeps credentials in memory only.
+3. QR credentials prefill the second-step SSID/password form. Auto reconnect is checked by default. The app keeps the Android network request active when enabled, allowing Android to manage reconnection; it does not retain a password or implement retry logic.
 4. The app passes the user's selection to Android through `WifiNetworkSpecifier`. The request removes `NET_CAPABILITY_INTERNET` because the P2P group is local-only; Android owns approval and association, and the app does not enumerate saved networks.
 5. Android may satisfy the request as a secondary local-only Wi-Fi connection when the device supports STA concurrency. Unsupported device/OEM combinations may return `onUnavailable`; the app reports this and offers the system Wi-Fi settings fallback. If the user connects manually in settings, the Activity resumes and the Receive service's location-aware callback detects the matching SSID.
 5. A network callback provides the associated `Network`. The service checks that the network is Wi-Fi and matches the expected SSID.
-6. The service obtains the group-owner gateway from Android's `LinkProperties` where available, then performs a SOCKS5 TCP CONNECT probe over the selected network.
+6. The service obtains the group-owner gateway from `LinkProperties`/DHCP where available, with `WifiP2pManager.requestConnectionInfo()` as the Wi-Fi Direct-specific fallback, then performs a SOCKS5 TCP CONNECT probe over the selected network.
 7. If the endpoint is unavailable, Receive remains unhealthy and the VPN is not started.
 
 ## VPN and TUN-to-SOCKS data plane
