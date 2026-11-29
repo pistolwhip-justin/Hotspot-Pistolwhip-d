@@ -1,8 +1,14 @@
 # 📡 Hotspot Pistolwhip'd
 
-![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white) ![Status](https://img.shields.io/badge/status-v0.4.1%20test%20APK%20released-brightgreen)
+![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white) ![Status](https://img.shields.io/badge/status-v0.4.2%20icon%20refresh%20test%20APK-brightgreen)
 
 A standalone Android app from Pistol Whip Productions for sharing one phone's internet connection with nearby phones over a direct Wi-Fi Direct group—without using Android's conventional Hotspot/tethering transport.
+
+## 🎨 Synthwave Hotspot Icon
+
+![Hotspot Pistolwhip'd synthwave icon](docs/assets/hotspot-synthwave-icon.svg)
+
+The transparent app/system icon now uses the neon purple, magenta and cyan 80s synthwave Wi-Fi artwork. The same drawable is assigned to the launcher/app icon and both Share/Receive Quick Settings tiles; Android launchers and system surfaces may apply their own masking or tint.
 
 ## 🎯 Phase 1 & 2 — Share and Receive
 
@@ -17,6 +23,16 @@ A standalone Android app from Pistol Whip Productions for sharing one phone's in
 - The receiver tunnel supports TCP, UDP, DNS and IPv4/IPv6 routing as the underlying network permits.
 - Share and Receive controls remain independent. Quick Settings tile taps toggle only their role; long-press and persistent notification taps open the app.
 - True-black AMOLED UI, system-scaled typography and Material 3 dynamic accents.
+
+## 📦 Icon Refresh Test APK — v0.4.2
+
+**CI-built and published:** debug-signed sideload test APK with the synthwave icon refresh.
+
+- [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.2)
+- [Download v0.4.2 APK directly](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.2/Hotspot-Pistolwhipd-v0.4.2-debug.apk)
+- [SHA-256 checksum file](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.2/SHA256SUMS-v0.4.2.txt)
+
+This remains a debug-signed test APK, not a production release. Physical two-device testing is still required.
 
 ## 📦 Test APK — v0.4.1
 
