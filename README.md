@@ -1,6 +1,6 @@
 # 📡 Hotspot Pistolwhip'd
 
-![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white) ![Status](https://img.shields.io/badge/status-v0.4.1%20test%20release%20in%20CI-orange)
+![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white) ![Status](https://img.shields.io/badge/status-v0.4.1%20test%20APK%20released-brightgreen)
 
 A standalone Android app from Pistol Whip Productions for sharing one phone's internet connection with nearby phones over a direct Wi-Fi Direct group—without using Android's conventional Hotspot/tethering transport.
 
@@ -20,12 +20,17 @@ A standalone Android app from Pistol Whip Productions for sharing one phone's in
 
 ## 📦 Test APK — v0.4.1
 
-**Status:** Versioned CI build and release workflow prepared; the APK is not yet verified or available from this README revision.
+<text color="success">**Released and CI-verified:** v0.4.1 debug-signed sideload test APK.</text>
 
-- [v0.4.1 release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.1)
-- Direct APK URL and SHA-256 will be added after the actual release asset is published and verified.
+- [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.1)
+- [Download v0.4.1 APK directly](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.1/Hotspot-Pistolwhipd-v0.4.1-debug.apk)
+- [SHA-256 checksum file](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.1/SHA256SUMS-v0.4.1.txt)
 
-This is intended to be a debug-signed sideload test APK, not a production or Play Store release. If Android refuses to update an older test build because its debug signing certificate differs, uninstall the previous test build and install v0.4.1.
+APK SHA-256: `027198467192c3dd0584c85e4b5f781dca8c839466c685c6dd5e5b20788fd324`
+
+GitHub Actions [release run 46251699508](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/actions/runs/46251699508) passed pinned native-library checksum validation, unit tests, APK assembly, APK ZIP integrity check and release/tag verification. The v0.4.1 tag resolves to source commit `4c5dc5823fc146bb1e636b55972739ff886dae94`.
+
+This is a debug-signed sideload test APK, not a production or Play Store release. If Android refuses to update an older test build because its debug signing certificate differs, uninstall the previous test build and install v0.4.1.
 
 ## 📱 Two-phone test checklist
 
@@ -38,7 +43,7 @@ This is intended to be a debug-signed sideload test APK, not a production or Pla
 7. If phone B is already connected through Android settings, enable Receive and verify it skips the credential overlay and proceeds to endpoint/tunnel verification.
 8. Test disconnect/reconnect, stopping Share/Receive, multiple receivers, screen-off/background behavior and Samsung/One UI restrictions.
 
-A green health indicator confirms the app's endpoint and tunnel checks; it does not replace testing real traffic from ordinary apps. Physical two-device acceptance remains a separate device test.
+A green health indicator confirms the app's endpoint and tunnel checks; it does not replace testing real traffic from ordinary apps. **Physical two-device acceptance remains pending user testing.**
 
 ## 🏗️ Architecture and project docs
 
