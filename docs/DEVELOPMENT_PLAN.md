@@ -1,6 +1,6 @@
 # Development plan
 
-Development proceeds through readiness-gated phases. The v0.1.x and v0.2.0 releases are historical prototypes built around the earlier conventional-hotspot assumptions; they do not satisfy the current Wi-Fi Direct design.
+Development proceeds through readiness-gated phases. The v0.1.x and v0.2.0 releases are historical prototypes built around earlier conventional-hotspot assumptions; they do not satisfy the current Wi-Fi Direct design.
 
 ## Phase 1 — Wi-Fi Direct Share and credential handoff
 
@@ -11,7 +11,7 @@ Development proceeds through readiness-gated phases. The v0.1.x and v0.2.0 relea
 - Display SSID/password and P2P endpoint details.
 - Share credentials only by user-initiated copy, standard Wi-Fi QR, or Android Sharesheet. The Sharesheet payload contains only SSID and password; do not hard-code destination apps or automatically send credentials.
 - Keep secrets in memory for the active Share session only and clear them when Share stops.
-- Preserve the OLED-black, system-scaled Material 3 UI and independent service/Quick Settings controls.
+- Preserve OLED-black, system-scaled Material 3 UI and independent service/Quick Settings controls.
 
 **Phase 1 automated gate:** unit tests for SSID construction, passphrase policy and QR parsing; compilation and APK assembly from committed source.
 
@@ -33,10 +33,19 @@ Development proceeds through readiness-gated phases. The v0.1.x and v0.2.0 relea
 
 **Phase 2 device gate:** two real Android phones associate through QR and manual entry; Receive VPN starts only after association; TCP, UDP and DNS traffic traverse the Share phone; IPv6 is checked when supported; disconnect/stop/restart behavior is recorded. CI success is not physical acceptance.
 
+## Phase 2 corrective iteration — Receive UX (source changes v0.4.0)
 
-## Phase 2 corrective iteration — Receive UX (v0.4.0)
+User device feedback identified Wi-Fi enablement, credential-to-association handoff and manual Wi-Fi connection detection failures. The corrective source changes attempt Wi-Fi activation before falling back to Android Wi-Fi system controls, implement the DIRECT-WHIP scan/QR/manual picker, keep the password step visible until association/tunnel success or failure, and detect a DIRECT-WHIP connection made through Android settings. Scan results are freshness-filtered; the Wi-Fi Direct group-owner address has a P2P API fallback. Auto reconnect is delegated to Android while its network request remains active; the app does not cache credentials or retry using a stored password.
 
-User device feedback identified Wi-Fi enablement, credential-to-association handoff and manual Wi-Fi connection detection failures. This corrective iteration attempts Wi-Fi activation before falling back to the Android Wi-Fi system panel/settings, implements the DIRECT-WHIP scan/QR/manual picker, keeps the password step visible until association/tunnel success or failure, and detects a DIRECT-WHIP connection made through Android settings. Scan results are freshness-filtered; the Wi-Fi Direct group-owner address has a P2P API fallback. Auto reconnect is delegated to Android while its network request remains active; the app does not cache credentials or retry using a stored password. The release gate is a successful CI build/test and a published test APK; real two-device association and tunnel traffic remain a separate physical acceptance gate. The branch's earlier implementation descriptions were corrected during this iteration and must not be treated as proof that device behavior works.
+The source changes were merged to main through [PR #8](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/pull/8), merge commit `ff3a05398aec93aca6ebef8eaaac4ef95a0ecb90`, with follow-up commit `fc39cbce03335e10dd2ad92e6e19812691906b69`. These merge facts do not establish that the app behavior works on a physical phone.
+
+## v0.4.1 — Test APK delivery correction
+
+- The v0.4.0 source iteration was merged, but its test APK was not verified and delivered in the prior development session.
+- v0.4.1 is a patch-versioned release packaging correction; it carries the merged Receive UX source without changing the approved feature scope.
+- Version metadata is updated to `versionCode 6`, `versionName 0.4.1`.
+- Dedicated workflow: `.github/workflows/release-0.4.1.yml`. It must run native dependency checksum validation, unit tests and APK assembly from committed source; publish the APK and checksum to a versioned prerelease; and verify that the release tag resolves to the exact build commit.
+- The phase is not complete until the Actions run succeeds, the APK asset is published and verified, its SHA-256 is checked, and the actual APK is attached in-chat. Physical two-device testing remains pending user/device acceptance.
 
 ## Phase 3 — diagnostics and resilience (not part of this release)
 
@@ -47,10 +56,8 @@ User device feedback identified Wi-Fi enablement, credential-to-association hand
 
 This phase remains separate; no AI, cloud relay, remote VPN server, traffic inspection or automatic log upload is approved.
 
-## Phase 1 & 2 release record
+## Historical release record
 
-- Source merged to main: `ed0da0bf674514eb0bb4a7373f7119535ce4c478`.
-- Test release: [v0.3.0](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.3.0), debug-signed sideload APK.
-- Release workflow and tag-target verification: [run 46100179331](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/actions/runs/46100179331).
-- CI unit tests, native ABI checksum validation and APK assembly passed.
+- v0.3.0 test release: [GitHub Release](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.3.0), workflow [run 46100179331](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/actions/runs/46100179331). CI checks passed and the tag target was verified.
+- v0.4.1 publication and CI result: pending verified Actions/release metadata.
 - Physical two-device association, end-to-end TCP/UDP/DNS/IPv6 and Samsung background acceptance remain pending user testing.
