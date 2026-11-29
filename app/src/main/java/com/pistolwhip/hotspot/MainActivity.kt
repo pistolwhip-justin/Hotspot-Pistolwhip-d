@@ -129,7 +129,7 @@ class MainActivity : ComponentActivity() {
                         stopService(Intent(this, TunnelVpnService::class.java))
                         State.setReceive(this, false)
                     },
-                    onWifiSettings = { openWifiSettings() },
+                    onWifiSettings = { openWifiSettings(forReceive = true) },
                     onConnectionSucceeded = { showCredentialDialog = false; showCredentialPasswordStep = false }
                 )
             }
@@ -200,8 +200,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun openWifiSettings() {
-        awaitingWifiSettingsReturn = true
+    private fun openWifiSettings(forReceive: Boolean = false) {
+        awaitingWifiSettingsReturn = forReceive
         try {
             if (Build.VERSION.SDK_INT >= 29) {
                 startActivity(Intent(Settings.Panel.ACTION_WIFI))
@@ -257,7 +257,7 @@ class MainActivity : ComponentActivity() {
 
     private fun openWifiSettingsForReceive() {
         State.setReceiveMessage("Turn Wi-Fi on in Android settings, then return here")
-        openWifiSettings()
+        openWifiSettings(forReceive = true)
     }
 
     @Suppress("DEPRECATION")
@@ -282,7 +282,7 @@ class MainActivity : ComponentActivity() {
         val wifi = getSystemService(Context.WIFI_SERVICE) as WifiManager
         if (!wifi.isWifiEnabled) {
             wifiScanMessage = "Turn Wi-Fi on to scan for nearby networks."
-            openWifiSettings()
+            openWifiSettings(forReceive = true)
             return
         }
         try {
