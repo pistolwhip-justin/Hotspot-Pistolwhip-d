@@ -82,6 +82,12 @@ Where the platform supports user-approved temporary or saved configuration, pres
 - Phase 1/2 Share shows credentials and confirmed P2P endpoint details. The compact verbose diagnostic layout modeled on the supplied Wi-Fi information screenshot is deferred.
 - Do not display instructional filler inside the active Share panel.
 
+## Receive UX corrections — 2026-11-29
+
+- Receive attempts Wi-Fi enablement on activation. When the OS rejects the request, the app hands off to Android Wi-Fi settings and resumes on return.
+- The receive overlay shows discovered DIRECT-WHIP networks, QR scanning, rescanning, manual entry and a system Wi-Fi settings fallback. Network selection/QR advances to the password step; auto-reconnect is checked by default and applies only while the Receive service is active.
+- Wi-Fi scanning requires runtime location permission and may require Location Services. Android/OEM behavior can prevent a Wi-Fi Direct group from appearing in scan results or accepting an app-assisted network request; manual Android Wi-Fi association remains a fallback.
+
 ## Explicit exclusions
 
 - Do not enable Android's conventional Hotspot setting or invoke conventional tethering as the Share transport.
