@@ -349,12 +349,19 @@ private fun Dashboard(
     showCredentialDialog: Boolean,
     ssid: String,
     password: String,
+    passwordStep: Boolean,
+    availableNetworks: List<String>,
+    scanningNetworks: Boolean,
+    wifiScanMessage: String,
     onSsidChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onShare: (Boolean) -> Unit,
     onReceive: (Boolean) -> Unit,
-    onConnect: (String, String) -> Unit,
+    onConnect: (String, String, Boolean) -> Unit,
     onScan: () -> Unit,
+    onRefreshNetworks: () -> Unit,
+    onSelectNetwork: (String) -> Unit,
+    onBackToNetworks: () -> Unit,
     onDismissCredentials: () -> Unit,
     onWifiSettings: () -> Unit
 ) {
@@ -372,6 +379,9 @@ private fun Dashboard(
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         State.refresh(context)
+    }
+    LaunchedEffect(showCredentialDialog, passwordStep) {
+        if (showCredentialDialog && !passwordStep) onRefreshNetworks()
     }
 
     Surface(Modifier.fillMaxSize(), color = Color.Black) {
@@ -422,10 +432,18 @@ private fun Dashboard(
         CredentialDialog(
             ssid = ssid,
             password = password,
+            passwordStep = passwordStep,
+            availableNetworks = availableNetworks,
+            scanningNetworks = scanningNetworks,
+            wifiScanMessage = wifiScanMessage,
             onSsidChange = onSsidChange,
             onPasswordChange = onPasswordChange,
-            onConnect = { onConnect(ssid, password) },
+            onConnect = onConnect,
             onScan = onScan,
+            onRefreshNetworks = onRefreshNetworks,
+            onSelectNetwork = onSelectNetwork,
+            onBackToNetworks = onBackToNetworks,
+            onWifiSettings = onWifiSettings,
             onDismiss = onDismissCredentials
         )
     }
