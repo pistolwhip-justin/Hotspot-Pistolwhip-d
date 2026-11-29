@@ -37,7 +37,7 @@ The authoritative Wi-Fi Direct behavior is described in [WIFI_DIRECT_SPEC.md](WI
 
 23. Preserve true-black AMOLED styling, system-scaled Roboto/system typography, Material 3 dynamic accents, compact responsive spacing and the existing independent Quick Settings tiles.
 24. Quick Settings tile taps toggle only their corresponding service; they do not open or foreground the app. Long-press opens the app through the tile settings activity. Persistent service notification taps open the app. Status-indicator taps do nothing.
-25. Android/Samsung owns Wi-Fi Direct, Wi-Fi enablement, system approval and background execution. The app attempts to enable Wi-Fi when toggled; if blocked, it opens system settings and resumes on return. Wi-Fi scan access requires runtime location permission and may depend on Location Services. Where platform operations are blocked, report the limitation and provide a system handoff.
+25. Android/Samsung owns Wi-Fi Direct, Wi-Fi enablement, system approval and background execution. On Android 10+, Wi-Fi cannot be enabled directly by ordinary apps; Share/Receive opens Android Wi-Fi settings and resumes on return. On older Android versions, the app may attempt the supported toggle API. Wi-Fi scan access requires runtime location permission and may depend on Location Services. Where platform operations are blocked, report the limitation and provide a system handoff.
 26. Android 10 or newer is required for custom Wi-Fi Direct group names and the app-assisted credential association flow. Older versions may use the manual Android Wi-Fi settings path where supported.
 
 ## Explicit exclusions
