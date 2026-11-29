@@ -82,6 +82,7 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk Hotspot-Pistolwhipd-v0.4.3-debug.apk
           unzip -t Hotspot-Pistolwhipd-v0.4.3-debug.apk
           sha256sum Hotspot-Pistolwhipd-v0.4.3-debug.apk > SHA256SUMS-v0.4.3.txt
+          cp docs/assets/hotspot-synthwave-icon.svg hotspot-synthwave-icon.svg
 
       - name: Preserve APK, checksum and icon as CI artifacts
         if: steps.release_guard.outputs.already_published != 'true'
@@ -91,7 +92,7 @@ jobs:
           path: |
             Hotspot-Pistolwhipd-v0.4.3-debug.apk
             SHA256SUMS-v0.4.3.txt
-            docs/assets/hotspot-synthwave-icon.svg
+            hotspot-synthwave-icon.svg
           retention-days: 14
 
   release:
