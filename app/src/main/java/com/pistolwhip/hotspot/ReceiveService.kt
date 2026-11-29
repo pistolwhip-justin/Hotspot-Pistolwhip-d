@@ -202,7 +202,10 @@ class ReceiveService : Service() {
         monitorCallback = callback
         try {
             cm.registerNetworkCallback(
-                NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),
+                NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .build(),
                 callback
             )
         } catch (_: Exception) { }
@@ -262,6 +265,15 @@ class ReceiveService : Service() {
         if (!State.receive(this) || network != currentNetwork) return
         if (!ssid.startsWith(WifiCredentialRules.SSID_PREFIX)) {
             update(false, "Connected network is not a DIRECT-WHIP- group")
+            return
+        }
+        val actualSsid = readSsid(network)
+        if (actualSsid != ssid) {
+            update(false, if (actualSsid.isNullOrBlank()) {
+                "Android has not exposed the connected Wi-Fi network name yet"
+            } else {
+                "Connected to $actualSsid, but Receive expected $ssid"
+            })
             return
         }
         val gateway = gatewayFor(network) ?: run {
