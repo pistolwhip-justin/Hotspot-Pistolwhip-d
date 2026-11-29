@@ -249,26 +249,11 @@ class ReceiveService : Service() {
             ?: linkProperties?.routes?.firstOrNull { it.gateway != null }?.gateway
         if (routeGateway != null && !routeGateway.isAnyLocalAddress) return routeGateway.hostAddress
 
-        // Some OEM Wi-Fi Direct clients expose the group-owner gateway through
-        // DhcpInfo rather than the Network's default-route list.
-        val dhcpGateway = try {
-            val dhcp = (getSystemService(Context.WIFI_SERVICE) as WifiManager).dhcpInfo
-            val address = dhcp.gateway
-            if (address == 0) null else
-                java.net.InetAddress.getByAddress(byteArrayOf(
-                    (address and 0xff).toByte(),
-                    (address shr 8 and 0xff).toByte(),
-                    (address shr 16 and 0xff).toByte(),
-                    (address shr 24 and 0xff).toByte()
-                )).hostAddress
-        } catch (_: Exception) { null }
-        if (!dhcpGateway.isNullOrBlank()) return dhcpGateway
-
-        // Wi-Fi Direct clients may expose the group-owner address only through
-        // the dedicated P2P connection-info API, not LinkProperties/DhcpInfo.
-        return try {
+        // Prefer the P2P connection info over WifiManager.dhcpInfo, which can
+        // describe the phone's other Wi-Fi network on dual-STA devices.
+        val p2pGateway = try {
             val manager = getSystemService(Context.WIFI_P2P_SERVICE) as WifiP2pManager
-            val channel = manager.initialize(this, mainLooper, null) ?: return null
+            val channel = manager.initialize(this, mainLooper, null) ?: return dhcpGatewayFallback()
             val result = AtomicReference<String?>(null)
             val latch = CountDownLatch(1)
             manager.requestConnectionInfo(channel) { info ->
@@ -278,7 +263,21 @@ class ReceiveService : Service() {
             latch.await(2, TimeUnit.SECONDS)
             result.get()
         } catch (_: Exception) { null }
+        if (!p2pGateway.isNullOrBlank()) return p2pGateway
+        return dhcpGatewayFallback()
     }
+
+    @Suppress("DEPRECATION")
+    private fun dhcpGatewayFallback(): String? = try {
+        val address = (getSystemService(Context.WIFI_SERVICE) as WifiManager).dhcpInfo.gateway
+        if (address == 0) null else
+            java.net.InetAddress.getByAddress(byteArrayOf(
+                (address and 0xff).toByte(),
+                (address shr 8 and 0xff).toByte(),
+                (address shr 16 and 0xff).toByte(),
+                (address shr 24 and 0xff).toByte()
+            )).hostAddress
+    } catch (_: Exception) { null }
 
     private fun verifyNetworkAndStartTunnel(network: Network, ssid: String) {
         if (!State.receive(this) || network != currentNetwork) return
