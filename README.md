@@ -32,6 +32,8 @@ The transparent app/system icon now uses the neon purple, magenta and cyan 80s s
 - [Download v0.4.2 APK directly](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.2/Hotspot-Pistolwhipd-v0.4.2-debug.apk)
 - [SHA-256 checksum file](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.2/SHA256SUMS-v0.4.2.txt)
 
+APK SHA-256: `2a5050adc338855725fa635b799f7abdbb4af6bb0bdf1438309c808c44db5ef9`
+
 This remains a debug-signed test APK, not a production release. Physical two-device testing is still required.
 
 ## 📦 Test APK — v0.4.1
