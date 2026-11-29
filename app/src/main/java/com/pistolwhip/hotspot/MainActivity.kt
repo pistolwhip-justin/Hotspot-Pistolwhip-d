@@ -299,10 +299,13 @@ class MainActivity : ComponentActivity() {
             wifiScanReceiver = receiver
             val filter = IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION)
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-            else @Suppress("DEPRECATION") registerReceiver(receiver, filter)
+            else {
+                @Suppress("DEPRECATION")
+                registerReceiver(receiver, filter)
+            }
             val accepted = runCatching { wifi.startScan() }.getOrDefault(false)
             mainHandler.postDelayed({
-                if (wifiScanReceiver === receiver) finishWifiScan(wifi, accepted)
+                if (wifiScanReceiver === receiver) finishWifiScan(wifi, false)
             }, 8_000)
             if (!accepted) {
                 // Android throttled/rejected the scan request. Only show recent cached results.
@@ -674,9 +677,10 @@ private fun CredentialDialog(
                         Text("Let Android reconnect while Receive is active", fontSize = 11.sp)
                     }
                     Text("Android manages Wi-Fi association. The tunnel starts after the DIRECT-WHIP network and Share endpoint are verified.", fontSize = 11.sp, color = Color(0xffaaaaaa))
-                    if (connectionMessage.contains("connect", ignoreCase = true) ||
-                        connectionMessage.contains("password", ignoreCase = true) ||
-                        connectionMessage.contains("Android could not", ignoreCase = true)) {
+                    if (connectionMessage.contains("failed", ignoreCase = true) ||
+                        connectionMessage.contains("check the Wi-Fi password", ignoreCase = true) ||
+                        connectionMessage.contains("could not connect", ignoreCase = true) ||
+                        connectionMessage.contains("unavailable", ignoreCase = true)) {
                         Text(connectionMessage, color = Color(0xffdf4747), fontSize = 11.sp)
                     }
                 }
