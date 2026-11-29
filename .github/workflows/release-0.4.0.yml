@@ -120,7 +120,7 @@ jobs:
           body: |
             Receive connection-flow fixes based on device feedback.
 
-            - Adds an app-assisted Wi-Fi enable attempt before Share/Receive; when Android blocks it, the app hands off to Wi-Fi settings and resumes on return.
+            - Opens Android Wi-Fi settings when Wi-Fi is off and resumes Share/Receive on return. Android 10+ blocks ordinary apps from directly enabling Wi-Fi.
             - Moves the main dashboard content below the status bar with additional top spacing.
             - Adds a DIRECT-WHIP scan list, QR scanning and Android Wi-Fi settings fallback to the Receive connection overlay.
             - Adds a selected-network password step with auto-reconnect enabled by default for the active Receive session.
