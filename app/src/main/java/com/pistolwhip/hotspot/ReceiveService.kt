@@ -189,20 +189,23 @@ class ReceiveService : Service() {
             ?: linkProperties?.routes?.firstOrNull { it.gateway != null }?.gateway
         if (routeGateway != null && !routeGateway.isAnyLocalAddress) return routeGateway.hostAddress
 
-        // Some OEM Wi-Fi Direct clients expose the group-owner gateway through
-        // DhcpInfo rather than the Network's default-route list.
-        return try {
-            val dhcp = (getSystemService(Context.WIFI_SERVICE) as WifiManager).dhcpInfo
-            val address = dhcp.gateway
-            if (address == 0) null else
-                java.net.InetAddress.getByAddress(byteArrayOf(
-                    (address and 0xff).toByte(),
-                    (address shr 8 and 0xff).toByte(),
-                    (address shr 16 and 0xff).toByte(),
-                    (address shr 24 and 0xff).toByte()
-                )).hostAddress
+        // Wi-Fi Direct clients may expose the group-owner address only through
+        // WifiP2pManager, not as a default gateway in the selected Network's
+        // LinkProperties or the primary Wi-Fi DHCP record.
+        return null
+    }
+
+    private fun resolveGateway(network: Network, callback: (String?) -> Unit) {
+        gatewayFor(network)?.let { callback(it); return }
+        try {
+            val manager = getSystemService(Context.WIFI_P2P_SERVICE) as android.net.wifi.p2p.WifiP2pManager
+            val channel = manager.initialize(this, android.os.Looper.getMainLooper(), null)
+            manager.requestConnectionInfo(channel) { info ->
+                val address = info?.groupOwnerAddress?.hostAddress
+                callback(address?.takeIf { it.isNotBlank() && it != "0.0.0.0" })
+            }
         } catch (_: Exception) {
-            null
+            callback(null)
         }
     }
 
@@ -212,41 +215,46 @@ class ReceiveService : Service() {
             update(false, "Connected network is not a DIRECT-WHIP- group")
             return
         }
-        val gateway = gatewayFor(network) ?: run {
-            update(false, "Android did not expose the Wi-Fi Direct group-owner address")
-            return
-        }
-        if (!probeSocksUpstream(network, gateway)) {
-            stopTunnel()
-            update(false, "Wi-Fi Direct is connected, but the Share SOCKS endpoint or upstream internet is unavailable")
-            return
-        }
+        resolveGateway(network) { gateway ->
+            executor.execute {
+                if (!State.receive(this) || network != currentNetwork) return@execute
+                if (gateway == null) {
+                    update(false, "Android did not expose the Wi-Fi Direct group-owner address")
+                    return@execute
+                }
+                if (!probeSocksUpstream(network, gateway)) {
+                    stopTunnel()
+                    update(false, "Wi-Fi Direct is connected, but the Share SOCKS endpoint or upstream internet is unavailable")
+                    return@execute
+                }
 
-        if (VpnService.prepare(this) != null) {
-            stopTunnel()
-            update(false, "Open Hotspot Pistolwhip'd and approve Android's VPN permission")
-            return
-        }
+                if (VpnService.prepare(this) != null) {
+                    stopTunnel()
+                    update(false, "Open Hotspot Pistolwhip'd and approve Android's VPN permission")
+                    return@execute
+                }
 
-        if (State.tunnel(this) && nativeTunnelRunning()) {
-            update(true, "VPN engine active · upstream SOCKS endpoint verified")
-            return
-        }
+                if (State.tunnel(this) && nativeTunnelRunning()) {
+                    update(true, "VPN engine active · upstream SOCKS endpoint verified")
+                    return@execute
+                }
 
-        update(false, "Share endpoint verified · starting device-wide VPN")
-        TunnelVpnService.start(this, gateway, network)
-        repeat(24) {
-            if (!State.receive(this) || network != currentNetwork) return
-            if (State.tunnel(this) && nativeTunnelRunning()) {
-                update(true, "VPN engine active · end-to-end traffic still requires device testing")
-                return
+                update(false, "Share endpoint verified · starting device-wide VPN")
+                TunnelVpnService.start(this, gateway, network)
+                repeat(24) {
+                    if (!State.receive(this) || network != currentNetwork) return@execute
+                    if (State.tunnel(this) && nativeTunnelRunning()) {
+                        update(true, "VPN engine active · end-to-end traffic still requires device testing")
+                        return@execute
+                    }
+                    try { Thread.sleep(500) } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        return@execute
+                    }
+                }
+                update(false, "VPN tunnel did not become active; check the Receive VPN notification")
             }
-            try { Thread.sleep(500) } catch (_: InterruptedException) {
-                Thread.currentThread().interrupt()
-                return
-            }
         }
-        update(false, "VPN tunnel did not become active; check the Receive VPN notification")
     }
 
     private fun nativeTunnelRunning(): Boolean =
