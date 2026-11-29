@@ -23,7 +23,7 @@ No credentials, phone number, hardware identifier or diagnostic data are include
 
 ## Receive association
 
-1. On Receive activation, the Activity attempts to enable Wi-Fi and opens settings if Android blocks the request. If a matching DIRECT-WHIP network is already connected, the Activity starts monitoring directly; otherwise it opens the network picker.
+1. If Wi-Fi is off, the Activity opens Android Wi-Fi settings and resumes on return (Android 10+ blocks ordinary apps from enabling Wi-Fi directly). If a matching DIRECT-WHIP network is already connected, the Activity starts monitoring directly; otherwise it opens the network picker.
 2. The picker reads Wi-Fi scan results (filtered to DIRECT-WHIP) and offers QR scanning, manual entry and the Android Wi-Fi settings fallback. Android scan access requires runtime location permission and may depend on Location Services.
 3. QR credentials prefill the second-step SSID/password form. Auto-reconnect is checked by default and retries only while Receive is active; the app keeps credentials in memory only.
 4. The app passes the user's selection to Android through `WifiNetworkSpecifier`. The request removes `NET_CAPABILITY_INTERNET` because the P2P group is local-only; Android owns approval and association, and the app does not enumerate saved networks.
