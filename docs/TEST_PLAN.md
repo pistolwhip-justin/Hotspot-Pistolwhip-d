@@ -55,13 +55,14 @@ Use two real Android phones and the same test APK.
 ## v0.4.0 Receive UX regression checks
 
 - Main dashboard content starts below status bar with additional top spacing.
-- On Android 10+, Share activation opens system Wi-Fi settings when Wi-Fi is off; Share starts after the user enables Wi-Fi and returns.
-- On Android 10+, Receive activation opens system Wi-Fi settings when Wi-Fi is off; the flow resumes on return.
+- With Wi-Fi off, verify the app first attempts the Wi-Fi enable API; if rejected, verify the Wi-Fi system panel opens, the full settings fallback works, and Share starts automatically after enabling Wi-Fi and returning.
+- With Wi-Fi off, verify Receive attempts platform enablement then falls back to the system panel/settings and resumes on return.
 - Receive network overlay lists DIRECT-WHIP scan results, allows QR scan/rescan/manual entry and opens Android Wi-Fi settings fallback.
 - QR parsing prepopulates SSID and password on the password step; selecting a scan result opens the password step.
-- Auto-reconnect is checked by default and is scoped to the active Receive session; no credentials are persisted.
+- Auto reconnect is checked by default. Verify Android manages reconnection while the app's network request remains active; the app must not persist passwords or run a password-based retry loop.
 - A network connected manually through Android settings is detected after return and starts the existing-network monitor without requiring a second toggle.
-- API 31+ network callbacks request location-aware Wi-Fi information so the SSID can be validated before endpoint probing.
+- Scan requests are observed through Android's scan-results broadcast; cached results older than two minutes are excluded. API 31+ network callbacks request location-aware Wi-Fi information so the SSID can be validated before endpoint probing.
+- If LinkProperties and DHCP do not expose the P2P gateway, verify `WifiP2pManager.requestConnectionInfo()` provides the group-owner address.
 - Physical device acceptance remains pending: confirm actual network association from scan selection and QR, then verify tunnel health and TCP/UDP/DNS traffic. CI cannot prove OEM Wi-Fi Direct compatibility.
 
 ## v0.4.0 results
