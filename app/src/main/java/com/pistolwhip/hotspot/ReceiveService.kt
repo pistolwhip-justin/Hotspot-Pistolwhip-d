@@ -11,6 +11,7 @@ import android.net.VpnService
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiNetworkSpecifier
 import android.net.wifi.WifiManager
+import android.net.wifi.p2p.WifiP2pManager
 import android.os.Build
 import android.os.IBinder
 import java.io.ByteArrayOutputStream
@@ -18,6 +19,9 @@ import java.io.EOFException
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.Executors
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.TimeUnit
 import hev.htproxy.TProxyService
 
@@ -30,7 +34,6 @@ class ReceiveService : Service() {
     @Volatile private var monitorCallback: ConnectivityManager.NetworkCallback? = null
     @Volatile private var connectivity: ConnectivityManager? = null
     @Volatile private var autoReconnect = true
-    @Volatile private var requestedPassword: String? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -47,7 +50,6 @@ class ReceiveService : Service() {
                 val ssid = intent.getStringExtra(EXTRA_SSID).orEmpty()
                 val password = intent.getStringExtra(EXTRA_PASSWORD).orEmpty()
                 autoReconnect = intent.getBooleanExtra(EXTRA_AUTO_RECONNECT, true)
-                requestedPassword = password
                 requestSpecifiedNetwork(ssid, password)
             }
             ACTION_MONITOR -> monitorExistingNetwork()
@@ -101,17 +103,21 @@ class ReceiveService : Service() {
                     if (network == currentNetwork) {
                         currentNetwork = null
                         stopTunnel()
-                        update(false, "Wi-Fi Direct connection lost")
-                        if (autoReconnect && State.receive(this)) {
-                            executor.schedule({
-                                val retryPassword = requestedPassword
-                                if (retryPassword != null && State.receive(this)) requestSpecifiedNetwork(ssid, retryPassword)
-                            }, 3, TimeUnit.SECONDS)
+                        update(false, if (autoReconnect) {
+                            "Wi-Fi Direct connection lost; Android may reconnect while Receive remains active"
+                        } else {
+                            "Wi-Fi Direct connection lost; automatic reconnect is disabled"
+                        })
+                        if (!autoReconnect) {
+                            releaseNetworkCallbacks()
+                            stopTunnel()
+                            State.setReceive(this, false)
+                            stopSelf()
                         }
                     }
                 },
                 unavailableAction = {
-                    update(false, "Android could not associate with that local Wi-Fi Direct group; try Android Wi-Fi settings")
+                    update(false, "Android could not connect. Check the Wi-Fi password and try again, or use Android Wi-Fi settings.")
                     State.setReceive(this, false)
                     stopSelf()
                 }
@@ -246,7 +252,7 @@ class ReceiveService : Service() {
 
         // Some OEM Wi-Fi Direct clients expose the group-owner gateway through
         // DhcpInfo rather than the Network's default-route list.
-        return try {
+        val dhcpGateway = try {
             val dhcp = (getSystemService(Context.WIFI_SERVICE) as WifiManager).dhcpInfo
             val address = dhcp.gateway
             if (address == 0) null else
@@ -256,9 +262,23 @@ class ReceiveService : Service() {
                     (address shr 16 and 0xff).toByte(),
                     (address shr 24 and 0xff).toByte()
                 )).hostAddress
-        } catch (_: Exception) {
-            null
-        }
+        } catch (_: Exception) { null }
+        if (!dhcpGateway.isNullOrBlank()) return dhcpGateway
+
+        // Wi-Fi Direct clients may expose the group-owner address only through
+        // the dedicated P2P connection-info API, not LinkProperties/DhcpInfo.
+        return try {
+            val manager = getSystemService(Context.WIFI_P2P_SERVICE) as WifiP2pManager
+            val channel = manager.initialize(this, mainLooper, null) ?: return null
+            val result = AtomicReference<String?>(null)
+            val latch = CountDownLatch(1)
+            manager.requestConnectionInfo(channel) { info ->
+                if (info.groupFormed) result.set(info.groupOwnerAddress?.hostAddress)
+                latch.countDown()
+            }
+            latch.await(2, TimeUnit.SECONDS)
+            result.get()
+        } catch (_: Exception) { null }
     }
 
     private fun verifyNetworkAndStartTunnel(network: Network, ssid: String) {
