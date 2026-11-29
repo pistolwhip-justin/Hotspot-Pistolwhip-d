@@ -24,7 +24,7 @@ The authoritative Wi-Fi Direct behavior is described in [WIFI_DIRECT_SPEC.md](WI
 
 ## Phase 2 — Receive and tunnel
 
-15. Receive attempts to enable Wi-Fi when activated, then detects an already-connected `DIRECT-WHIP-` network or opens a network-selection overlay with nearby DIRECT-WHIP scan results, QR scanning, manual entry and Android Wi-Fi settings fallback.
+15. If Wi-Fi is off, Receive opens Android Wi-Fi settings (Android 10+ blocks ordinary apps from enabling Wi-Fi directly), then detects an already-connected `DIRECT-WHIP-` network or opens a network-selection overlay with nearby DIRECT-WHIP scan results, QR scanning, manual entry and Android Wi-Fi settings fallback.
 16. Selecting a scan result or scanning the Share QR code advances to a password step and passes the selected SSID/password to Android through a local-only WifiNetworkSpecifier request (remove INTERNET capability). Android owns approval and association. The password step includes auto-reconnect, checked by default; reconnect is active-session only and credentials are not persisted by the app. The app does not enumerate or silently select saved networks. Unsupported devices can use Android Wi-Fi settings; on return, Receive detects the connected DIRECT-WHIP network.
 17. Receive must not establish a VPN while the user is still entering credentials or before the expected Wi-Fi Direct network and Share endpoint are verified.
 18. Android VpnService consent is explicit. The VPN interface is established before the native tunnel starts.
