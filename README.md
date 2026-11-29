@@ -27,17 +27,18 @@ Build/release status: CI and release publication pending.
 - [v0.4.0 release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.0)
 - Direct APK asset link will be added after release metadata is verified.
 
-This is a debug-signed sideload test APK, not a production or Play Store release. If Android refuses to update an older build because its debug signing certificate differs, uninstall the previous test build and install v0.3.0.
+This is a debug-signed sideload test APK, not a production or Play Store release. If Android refuses to update an older build because its debug signing certificate differs, uninstall the previous test build and install v0.4.0.
 
 ## 📱 Test on two Android phones
 
 1. Install the same v0.4.0 APK on both phones.
 2. On phone A, turn Share on. Confirm the displayed network name is exactly DIRECT-WHIP-[phonename] and the conventional Android Hotspot was not enabled by the app.
 3. Use the displayed QR code or Android Sharesheet to send only the SSID/password to phone B.
-4. On phone B, turn Receive on, scan the QR or enter the credentials, and approve Android's Wi-Fi connection prompt.
+4. On phone B, turn Receive on, select the DIRECT-WHIP network from the overlay or scan the Share QR, enter/confirm the password and approve Android's connection prompt. If app-assisted connection is unavailable, connect through Android Wi-Fi settings and return to the app.
 5. Approve Android's VPN permission when asked.
 6. Verify TCP web traffic, DNS and UDP-dependent apps through phone A. Check IPv6 when the group/upstream network supports it.
-7. Test disconnect/reconnect, stopping Share, stopping Receive, multiple receiver devices, screen-off/background behavior and Samsung/One UI restrictions.
+7. If phone B is already connected through Android Wi-Fi settings, toggle Receive; it should skip the credential overlay and start endpoint/tunnel verification.
+8. Test disconnect/reconnect, stopping Share, stopping Receive, multiple receiver devices, screen-off/background behavior and Samsung/One UI restrictions.
 
 A green health indicator confirms the app's endpoint and tunnel checks; it does not replace testing real traffic from ordinary apps. Physical two-device acceptance remains a user/device test.
 
@@ -82,4 +83,4 @@ Developed by **Pistol Whip Productions**.
 
 ---
 
-Last updated: 2026-11-28
+Last updated: 2026-11-29
