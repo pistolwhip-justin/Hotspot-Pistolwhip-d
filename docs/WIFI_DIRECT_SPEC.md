@@ -38,7 +38,7 @@ The QR payload must use the standard Wi-Fi QR format with WPA/WPA2-compatible cr
 
 ## Receive behavior
 
-1. On Receive activation, attempt to enable Wi-Fi using the user's granted Wi-Fi control access. If Android rejects the request, hand off to Android Wi-Fi settings and resume the flow when the user returns.
+1. On Receive activation, if Wi-Fi is off, open Android Wi-Fi settings and resume the flow when the user returns. Android 10+ blocks ordinary apps from directly enabling Wi-Fi; do not rely on Wi-Fi control special access to bypass this platform restriction.
 2. If already connected to a DIRECT-WHIP- network, bypass the credential overlay and begin group/endpoint verification.
 3. Otherwise show a network-selection overlay populated from available scan results filtered to DIRECT-WHIP networks, with QR scanning, rescan, manual entry and an Android Wi-Fi settings fallback.
 4. Selecting a network or scanning its QR advances to a password screen. QR credentials prefill the SSID and passphrase. The password screen includes an auto-reconnect checkbox, checked by default; reconnect retries are maintained only while the Receive service is active and credentials remain in memory.
@@ -86,7 +86,7 @@ Where the platform supports user-approved temporary or saved configuration, pres
 
 ## Receive UX corrections — 2026-11-29
 
-- Receive attempts Wi-Fi enablement on activation. When the OS rejects the request, the app hands off to Android Wi-Fi settings and resumes on return.
+- When Wi-Fi is off, Receive opens Android Wi-Fi settings and resumes on return. Android 10+ prevents ordinary apps from directly enabling Wi-Fi.
 - The receive overlay shows discovered DIRECT-WHIP networks, QR scanning, rescanning, manual entry and a system Wi-Fi settings fallback. Network selection/QR advances to the password step; auto-reconnect is checked by default and applies only while the Receive service is active.
 - Wi-Fi scanning requires runtime location permission and may require Location Services. Android/OEM behavior can prevent a Wi-Fi Direct group from appearing in scan results or accepting an app-assisted network request; manual Android Wi-Fi association remains a fallback.
 
