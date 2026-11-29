@@ -37,15 +37,19 @@ Development proceeds through readiness-gated phases. The v0.1.x and v0.2.0 relea
 
 User device feedback identified Wi-Fi enablement, credential-to-association handoff and manual Wi-Fi connection detection failures. The corrective source changes attempt Wi-Fi activation before falling back to Android Wi-Fi system controls, implement the DIRECT-WHIP scan/QR/manual picker, keep the password step visible until association/tunnel success or failure, and detect a DIRECT-WHIP connection made through Android settings. Scan results are freshness-filtered; the Wi-Fi Direct group-owner address has a P2P API fallback. Auto reconnect is delegated to Android while its network request remains active; the app does not cache credentials or retry using a stored password.
 
-The source changes were merged to main through [PR #8](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/pull/8), merge commit `ff3a05398aec93aca6ebef8eaaac4ef95a0ecb90`, with follow-up commit `fc39cbce03335e10dd2ad92e6e19812691906b69`. These merge facts do not establish that the app behavior works on a physical phone.
+The source changes were merged to main through [PR #8](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/pull/8), merge commit `ff3a05398aec93aca6ebef8eaaac4ef95a0ecb90`, with follow-up commit `fc39cbce03335e10dd2ad92e6e19812691906b69`. These merge facts do not establish physical-device behavior.
 
 ## v0.4.1 — Test APK delivery correction
 
-- The v0.4.0 source iteration was merged, but its test APK was not verified and delivered in the prior development session.
-- v0.4.1 is a patch-versioned release packaging correction; it carries the merged Receive UX source without changing the approved feature scope.
-- Version metadata is updated to `versionCode 6`, `versionName 0.4.1`.
-- Dedicated workflow: `.github/workflows/release-0.4.1.yml`. It must run native dependency checksum validation, unit tests and APK assembly from committed source; publish the APK and checksum to a versioned prerelease; and verify that the release tag resolves to the exact build commit.
-- The phase is not complete until the Actions run succeeds, the APK asset is published and verified, its SHA-256 is checked, and the actual APK is attached in-chat. Physical two-device testing remains pending user/device acceptance.
+- The v0.4.0 source iteration was merged; its release asset had been published, but it was not verified or attached in the earlier response.
+- v0.4.1 is a patch-versioned test release carrying the merged Receive UX corrections and follow-up fixes without changing the approved feature scope.
+- Android version metadata: `versionCode 6`, `versionName 0.4.1`.
+- Dedicated workflow: `.github/workflows/release-0.4.1.yml`.
+- GitHub Actions [run 46251699508](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/actions/runs/46251699508) succeeded: native dependency checks, unit tests, debug APK assembly, APK ZIP integrity, asset publication and release/tag verification.
+- Published [v0.4.1 Release](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.1); tag resolves to build commit `4c5dc5823fc146bb1e636b55972739ff886dae94`.
+- APK asset SHA-256 verified against release asset metadata and CI artifact: `027198467192c3dd0584c85e4b5f781dca8c839466c685c6dd5e5b20788fd324`.
+- The actual APK was retrieved into the current session and ZIP integrity checked; it is attached in the development conversation.
+- Physical two-device association and tunnel traffic remain pending user/device acceptance.
 
 ## Phase 3 — diagnostics and resilience (not part of this release)
 
@@ -59,5 +63,5 @@ This phase remains separate; no AI, cloud relay, remote VPN server, traffic insp
 ## Historical release record
 
 - v0.3.0 test release: [GitHub Release](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.3.0), workflow [run 46100179331](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/actions/runs/46100179331). CI checks passed and the tag target was verified.
-- v0.4.1 publication and CI result: pending verified Actions/release metadata.
+- v0.4.1 [release](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.1) and CI result verified as above.
 - Physical two-device association, end-to-end TCP/UDP/DNS/IPv6 and Samsung background acceptance remain pending user testing.
