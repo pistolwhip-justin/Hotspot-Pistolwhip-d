@@ -23,10 +23,11 @@ No credentials, phone number, hardware identifier or diagnostic data are include
 
 ## Receive association
 
-1. The user may choose a matching already-connected `DIRECT-WHIP-` network, or scan the Share QR code / enter its SSID and password.
-2. The app validates the expected SSID prefix and passphrase policy.
-3. The app passes the user's selection to Android through `WifiNetworkSpecifier`. The request removes `NET_CAPABILITY_INTERNET` because the P2P group is a local-only network; Android owns system approval and association, and the app does not enumerate or silently select saved networks.
-4. Android may satisfy the request as a secondary local-only Wi-Fi connection when the device supports STA concurrency. Unsupported device/OEM combinations may return `onUnavailable`; the app reports this and offers the system Wi-Fi settings fallback.
+1. On Receive activation, the Activity attempts to enable Wi-Fi and opens settings if Android blocks the request. If a matching DIRECT-WHIP network is already connected, the Activity starts monitoring directly; otherwise it opens the network picker.
+2. The picker reads Wi-Fi scan results (filtered to DIRECT-WHIP) and offers QR scanning, manual entry and the Android Wi-Fi settings fallback. Android scan access requires runtime location permission and may depend on Location Services.
+3. QR credentials prefill the second-step SSID/password form. Auto-reconnect is checked by default and retries only while Receive is active; the app keeps credentials in memory only.
+4. The app passes the user's selection to Android through `WifiNetworkSpecifier`. The request removes `NET_CAPABILITY_INTERNET` because the P2P group is local-only; Android owns approval and association, and the app does not enumerate saved networks.
+5. Android may satisfy the request as a secondary local-only Wi-Fi connection when the device supports STA concurrency. Unsupported device/OEM combinations may return `onUnavailable`; the app reports this and offers the system Wi-Fi settings fallback. If the user connects manually in settings, the Activity resumes and the Receive service's location-aware callback detects the matching SSID.
 5. A network callback provides the associated `Network`. The service checks that the network is Wi-Fi and matches the expected SSID.
 6. The service obtains the group-owner gateway from Android's `LinkProperties` where available, then performs a SOCKS5 TCP CONNECT probe over the selected network.
 7. If the endpoint is unavailable, Receive remains unhealthy and the VPN is not started.
@@ -58,7 +59,8 @@ A green service indicator is not a guarantee that arbitrary app traffic has been
 
 ## Platform and privacy boundaries
 
-- Android/Samsung owns group formation, network association, Wi-Fi settings, DHCP/IP assignment and background policy.
+- Android/Samsung owns group formation, network association, Wi-Fi settings, DHCP/IP assignment and background policy. Wi-Fi enablement is attempted through the platform API, but the OS may reject it; system settings is the fallback.
+- Wi-Fi scan results require runtime location permission and may require Location Services. Wi-Fi Direct groups may not appear in ordinary scan results on all devices.
 - Android 10+ is required for the custom group SSID and app-assisted local Wi-Fi request.
 - The Share SOCKS endpoint is unauthenticated and is intended only for the private Wi-Fi Direct group. It binds to the P2P interface and checks peer subnet.
 - No cloud relay, remote VPN server, TLS interception, traffic inspection, browsing-history collection, automatic log upload or AI service is part of this phase.
