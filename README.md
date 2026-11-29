@@ -1,106 +1,112 @@
 # 📡 Hotspot Pistolwhip'd
 
-![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white) ![Status](https://img.shields.io/badge/status-v0.4.2%20icon%20refresh%20test%20APK-brightgreen)
+&nbsp;&nbsp;![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)&nbsp;&nbsp;&nbsp;&nbsp;![Maintained](https://img.shields.io/badge/maintained-active-green.svg)&nbsp;&nbsp;&nbsp;&nbsp;![Version](https://img.shields.io/badge/version-0.4.3%20icon%20refresh-blueviolet.svg)
 
-A standalone Android app from Pistol Whip Productions for sharing one phone's internet connection with nearby phones over a direct Wi-Fi Direct group—without using Android's conventional Hotspot/tethering transport.
+Welcome to **Hotspot Pistolwhip'd**—a little Wi-Fi Direct experiment built to make sharing and receiving a nearby phone's connection more explicit, without leaning on Android's usual hotspot/tethering flow. It is a standalone Android project, not *Phuck My Hotspot*; different app, different repository, different purpose.
 
-## 🎨 Synthwave Hotspot Icon
+## 🎭 Background
 
-![Hotspot Pistolwhip'd synthwave icon](docs/assets/hotspot-synthwave-icon.svg)
+Android's built-in hotspot experience is convenient, but it doesn't expose the connection flow this project is exploring. This app uses a Wi-Fi Direct group, a local SOCKS5 endpoint, and a separate Receive-side tunnel to move traffic between nearby devices.
 
-The transparent app/system icon now uses the neon purple, magenta and cyan 80s synthwave Wi-Fi artwork. The same drawable is assigned to the launcher/app icon and both Share/Receive Quick Settings tiles; Android launchers and system surfaces may apply their own masking or tint.
+The point isn't to claim a magic carrier-policy bypass. Wi-Fi, Wi-Fi Direct, VPN permission, routing, and background behavior remain controlled by Android and the device manufacturer. The goal is a more deliberate, testable Share/Receive workflow.
 
-## 🎯 Phase 1 & 2 — Share and Receive
+### Why Wi-Fi Direct?
 
-- Share creates a Wi-Fi Direct group using the exact SSID format **DIRECT-WHIP-[phonename]**.
-- A fresh session passphrase is generated and shown only after group creation and the SOCKS endpoint are ready.
+- 📡 **A separate P2P group** — Share creates a direct group with the project SSID format.
+- 🔐 **Credentials stay user-controlled** — copy, show as QR, or share them through Android's Sharesheet.
+- 🔁 **Two independent roles** — Share and Receive can be toggled separately.
+- 🧭 **Android remains in charge** — system Wi-Fi and VPN consent prompts are used where the OS requires them.
+
+## 🎨 Synthwave Icon
+
+![Hotspot Pistolwhip'd synthwave hotspot icon](docs/assets/hotspot-synthwave-icon.svg)
+
+The supplied 80s synthwave Wi-Fi artwork has been traced into a transparent, multicolor vector and applied to the app launcher/system icon and both Share/Receive Quick Settings tiles. The artwork uses neon purple, magenta and cyan; Android launchers or system surfaces may still apply their own mask or tint.
+
+## 🚀 What it does
+
+- Share creates a Wi-Fi Direct group named **DIRECT-WHIP-[phonename]**.
+- A session passphrase is generated and shown after group creation and endpoint readiness.
 - The Share SOCKS5 TCP/UDP listener binds to the group-owner P2P interface.
-- Credentials can be copied, displayed as a standard Wi-Fi QR code, or sent through Android's Sharesheet. No destination app list is hard-coded; Android offers compatible installed apps and the user chooses.
-- With Wi-Fi off, Share/Receive attempt platform Wi-Fi activation. If Android/OEM policy rejects it, the app opens the Wi-Fi system panel or settings and resumes the requested flow when Wi-Fi is enabled.
-- Receive provides a DIRECT-WHIP scan list, QR scanning, and manual SSID/password entry. Selecting a network opens a password step with Android-managed reconnect checked by default; the app does not cache the password or run a password retry loop.
-- Receive can detect a DIRECT-WHIP network connected manually through Android Wi-Fi settings and continue into endpoint verification and the VPN/tunnel.
-- After the expected group and Share endpoint are verified, Receive requests Android VPN consent and starts the native TUN-to-SOCKS5 tunnel.
-- The receiver tunnel supports TCP, UDP, DNS and IPv4/IPv6 routing as the underlying network permits.
-- Share and Receive controls remain independent. Quick Settings tile taps toggle only their role; long-press and persistent notification taps open the app.
+- Credentials can be copied, displayed as a standard Wi-Fi QR code, or sent through Android's Sharesheet; the user chooses the receiving app.
+- Share/Receive attempt to enable Wi-Fi when permitted. If Android or the OEM rejects the request, the app hands off to system Wi-Fi controls.
+- Receive supports a DIRECT-WHIP scan list, QR scanning, and manual SSID/password entry.
+- Receive can continue after the user connects to the expected group through Android Wi-Fi settings.
+- After group and endpoint verification, Receive requests Android VPN consent and starts the native TUN-to-SOCKS5 tunnel.
+- The receiver supports TCP, UDP, DNS and IPv4/IPv6 routing as the upstream network allows.
+- Quick Settings tiles toggle only their own role; long-press and persistent notification taps open the app.
 - True-black AMOLED UI, system-scaled typography and Material 3 dynamic accents.
 
-## 📦 Icon Refresh Test APK — v0.4.2
+## 📂 Repository Structure
 
-**CI-built and published:** debug-signed sideload test APK with the synthwave icon refresh.
+```text
+├── app/                         # Android application and services
+├── docs/
+│   ├── assets/                  # Project artwork
+│   ├── ARCHITECTURE.md
+│   ├── DECISIONS.md
+│   ├── DEVELOPMENT_PLAN.md
+│   ├── REQUIREMENTS.md
+│   ├── TEST_PLAN.md
+│   └── WIFI_DIRECT_SPEC.md
+├── scripts/                     # Pinned native-library retrieval
+├── .github/workflows/            # Versioned CI/release workflows
+├── THIRD_PARTY_NOTICES.md
+└── README.md
+```
 
-- [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.2)
-- [Download v0.4.2 APK directly](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.2/Hotspot-Pistolwhipd-v0.4.2-debug.apk)
-- [SHA-256 checksum file](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.2/SHA256SUMS-v0.4.2.txt)
+## 📱 Test APK — v0.4.3
 
-APK SHA-256: `2a5050adc338855725fa635b799f7abdbb4af6bb0bdf1438309c808c44db5ef9`
+The icon-refresh test build is published by GitHub Actions after the versioned workflow passes:
 
-This remains a debug-signed test APK, not a production release. Physical two-device testing is still required.
+- [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.3)
+- [Direct APK download](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.3/Hotspot-Pistolwhipd-v0.4.3-debug.apk)
+- [SHA-256 checksum file](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.3/SHA256SUMS-v0.4.3.txt)
+- [Icon asset in the release](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.3/hotspot-synthwave-icon.svg)
 
-## 📦 Test APK — v0.4.1
+This is a debug-signed sideload test APK—not a production release. Physical two-device acceptance remains pending.
 
-**Released and CI-verified:** v0.4.1 debug-signed sideload test APK.
+## 🧪 Two-phone test
 
-- [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.1)
-- [Download v0.4.1 APK directly](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.1/Hotspot-Pistolwhipd-v0.4.1-debug.apk)
-- [SHA-256 checksum file](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.1/SHA256SUMS-v0.4.1.txt)
+1. Install the same v0.4.3 APK on both phones.
+2. On phone A, enable Share and confirm the SSID is exactly DIRECT-WHIP-[phonename].
+3. Share the displayed QR or credentials using Android's Sharesheet.
+4. On phone B, enable Receive, scan/select the network, and complete the password/connection step. If app-assisted association isn't available, connect in Android Wi-Fi settings and return to Receive.
+5. Approve Android's VPN permission.
+6. Test TCP browsing, DNS and UDP-dependent apps through phone A; test IPv6 when supported by the group and upstream network.
+7. Test disconnect/reconnect, stop/start, multiple receivers, screen-off behavior and Samsung/One UI background restrictions.
 
-APK SHA-256: `027198467192c3dd0584c85e4b5f781dca8c839466c685c6dd5e5b20788fd324`
+A green endpoint/tunnel indicator confirms the app's checks; it is not a substitute for testing ordinary apps' real traffic.
 
-GitHub Actions [release run 46251699508](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/actions/runs/46251699508) passed pinned native-library checksum validation, unit tests, APK assembly, APK ZIP integrity check and release/tag verification. The v0.4.1 tag resolves to source commit `4c5dc5823fc146bb1e636b55972739ff886dae94`.
-
-This is a debug-signed sideload test APK, not a production or Play Store release. If Android refuses to update an older test build because its debug signing certificate differs, uninstall the previous test build and install v0.4.1.
-
-## 📱 Two-phone test checklist
-
-1. Install the same v0.4.1 APK on both phones.
-2. On phone A, enable Share. Confirm the SSID is exactly DIRECT-WHIP-[phonename] and conventional Android Hotspot was not enabled.
-3. Send the displayed QR or credentials through Android's Sharesheet.
-4. On phone B, enable Receive, select the network or scan its QR, enter/confirm the password, and approve Android's connection prompt. If app-assisted association is unavailable, connect through Android Wi-Fi settings and return to the app.
-5. Approve Android VPN permission.
-6. Verify TCP web traffic, DNS and UDP-dependent apps through phone A. Check IPv6 when the group/upstream network supports it.
-7. If phone B is already connected through Android settings, enable Receive and verify it skips the credential overlay and proceeds to endpoint/tunnel verification.
-8. Test disconnect/reconnect, stopping Share/Receive, multiple receivers, screen-off/background behavior and Samsung/One UI restrictions.
-
-A green health indicator confirms the app's endpoint and tunnel checks; it does not replace testing real traffic from ordinary apps. **Physical two-device acceptance remains pending user testing.**
-
-## 🏗️ Architecture and project docs
-
-- [Wi-Fi Direct product specification](docs/WIFI_DIRECT_SPEC.md)
-- [Requirements](docs/REQUIREMENTS.md)
-- [Development plan](docs/DEVELOPMENT_PLAN.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Decision record](docs/DECISIONS.md)
-- [Test plan](docs/TEST_PLAN.md)
-- [Third-party notices](THIRD_PARTY_NOTICES.md)
-
-The receiver uses [HevSocks5Tunnel](https://github.com/heiher/hev-socks5-tunnel) 2.20.0 (MIT), with native ABI libraries fetched and SHA-256 verified during CI. QR generation/scanning uses ZXing and JourneyApps Android Embedded; see third-party notices.
-
-## 🛠️ Build from source
+## ⚙️ Build from source
 
 Requires JDK 17, Android SDK API 35 and Gradle 8.9.
 
-~~~bash
+```bash
 bash scripts/fetch-native-libs.sh
 gradle wrapper --gradle-version 8.9 --gradle-distribution-sha256-sum=d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab
 ./gradlew --no-daemon testDebugUnitTest assembleDebug
-~~~
+```
 
-The versioned GitHub Actions workflow validates pinned native libraries, runs unit tests and assembles the debug APK from committed source.
+The versioned GitHub Actions workflow checks pinned native-library hashes, runs unit tests, assembles the debug APK, checks APK ZIP integrity and publishes the APK, checksum and icon asset.
 
-## ⚠️ Limitations
+## 🛠️ Development
 
-- Android/Samsung controls Wi-Fi Direct, Wi-Fi settings and background execution. Direct Wi-Fi activation may be rejected by Android/OEM policy; the app then hands off to system Wi-Fi controls.
-- Wi-Fi scan results require location permission and may require Location Services. Some devices do not expose Wi-Fi Direct group-owner networks to ordinary Wi-Fi scanning or `WifiNetworkSpecifier`; use Android Wi-Fi settings and return to the app if needed.
-- The app does not store Wi-Fi passwords or implement its own reconnect loop. Auto reconnect keeps Android's network request active so the OS can manage reconnection; actual behavior varies by device/OEM.
+This repository follows the shared [development protocols](https://github.com/pistolwhip-justin/development-protocols-n-assets/blob/main/DEVELOPMENT_PROTOCOLS.md). Read the project requirements, plan, architecture, decision record and test plan before changing scope.
+
+## ⚠️ Limitations & known rough edges
+
+- Android/Samsung controls Wi-Fi Direct, Wi-Fi activation, network association and background execution; behavior varies by device and OS version.
+- Wi-Fi scan results may require location permission and Location Services. Some devices do not expose Wi-Fi Direct group-owner networks to ordinary Wi-Fi scanning or `WifiNetworkSpecifier`.
 - Android 10+ is required for the custom group SSID and app-assisted association.
 - Physical two-device TCP/UDP/DNS forwarding, IPv6 and long-duration Samsung behavior must be validated separately from CI.
 - No kill switch is implemented; if the VPN service exits, Android may restore normal routing.
-- Detailed verbose radio statistics and automatic recovery/log-sharing are deferred to a later phase.
+- Detailed verbose radio statistics and automatic recovery/log-sharing are deferred.
 - AI, cloud relay, remote VPN server and traffic inspection are outside the approved scope.
 
-## 🏢 Project
+## 🙏 Acknowledgments
 
-Developed by **Pistol Whip Productions**.
+The receiver uses [HevSocks5Tunnel](https://github.com/heiher/hev-socks5-tunnel) 2.20.0 (MIT). QR generation/scanning uses ZXing and JourneyApps Android Embedded. See [third-party notices](THIRD_PARTY_NOTICES.md) for attribution and license details.
 
 ---
 
