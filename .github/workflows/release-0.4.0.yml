@@ -1,0 +1,143 @@
+
+name: Build and release Hotspot Pistolwhip'd 0.4.0
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-0.4.0
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      already_published: ${{ steps.release_guard.outputs.already_published }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refuse to overwrite an existing versioned release
+        id: release_guard
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="v0.4.0"
+          apk="Hotspot-Pistolwhipd-v0.4.0-debug.apk"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets > release.json 2>/dev/null; then
+            if jq -e --arg name "$apk" '.assets[] | select(.name == $name)' release.json >/dev/null; then
+              echo "already_published=true" >> "$GITHUB_OUTPUT"
+              echo "The expected APK is already published; leaving the immutable release unchanged."
+            else
+              echo "Release $tag exists but does not contain $apk; refusing to overwrite or repair it." >&2
+              exit 1
+            fi
+          else
+            echo "already_published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up JDK 17
+        if: steps.release_guard.outputs.already_published != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download and verify pinned native tunnel libraries
+        if: steps.release_guard.outputs.already_published != 'true'
+        run: bash scripts/fetch-native-libs.sh
+
+      - name: Set up verified Gradle 8.9
+        if: steps.release_guard.outputs.already_published != 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Generate Gradle wrapper with distribution checksum
+        if: steps.release_guard.outputs.already_published != 'true'
+        run: gradle wrapper --gradle-version 8.9 --gradle-distribution-sha256-sum=d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab
+
+      - name: Build and test
+        if: steps.release_guard.outputs.already_published != 'true'
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest assembleDebug
+
+      - name: Name APK
+        if: steps.release_guard.outputs.already_published != 'true'
+        run: cp app/build/outputs/apk/debug/app-debug.apk Hotspot-Pistolwhipd-v0.4.0-debug.apk
+
+      - name: Preserve APK as a build artifact for review
+        if: steps.release_guard.outputs.already_published != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hotspot-Pistolwhipd-v0.4.0-debug
+          path: Hotspot-Pistolwhipd-v0.4.0-debug.apk
+          retention-days: 14
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.already_published != 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Refuse to overwrite a release created during the build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if gh release view v0.4.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v0.4.0 appeared during the build; refusing to overwrite it."
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hotspot-Pistolwhipd-v0.4.0-debug
+
+      - name: Publish Phase 1 and 2 + receive UX fixes test release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.4.0
+          target_commitish: ${{ github.sha }}
+          name: Hotspot Pistolwhip'd v0.4.0 — Wi-Fi Direct Share + Receive
+          prerelease: true
+          fail_on_unmatched_files: true
+          files: Hotspot-Pistolwhipd-v0.4.0-debug.apk
+          make_latest: false
+          body: |
+            Receive connection-flow fixes based on device feedback.
+
+            - Adds an app-assisted Wi-Fi enable attempt before Share/Receive; when Android blocks it, the app hands off to Wi-Fi settings and resumes on return.
+            - Moves the main dashboard content below the status bar with additional top spacing.
+            - Adds a DIRECT-WHIP scan list, QR scanning and Android Wi-Fi settings fallback to the Receive connection overlay.
+            - Adds a selected-network password step with auto-reconnect enabled by default for the active Receive session.
+            - Detects DIRECT-WHIP Wi-Fi using location-aware network callbacks and starts the receiver monitor/tunnel when already connected through Android settings.
+            - Keeps the VPN/tunnel health status dependent on group-owner SOCKS endpoint and native tunnel checks.
+
+            Debug-signed sideload test APK; not a production or Play Store release.
+
+            GitHub Actions unit tests, native ABI checksum validation and APK assembly are CI results only. Physical Wi-Fi Direct association, two-device TCP/UDP/DNS forwarding and Samsung background behavior still require real-device testing.
+
+      - name: Verify published APK and immutable tag target
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          expected="$GITHUB_SHA"
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/commits/v0.4.0" --jq '.sha')"
+          test "$actual" = "$expected"
+          gh release view v0.4.0 --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[] | select(.name == "Hotspot-Pistolwhipd-v0.4.0-debug.apk") | .name'             | grep -Fx 'Hotspot-Pistolwhipd-v0.4.0-debug.apk'
