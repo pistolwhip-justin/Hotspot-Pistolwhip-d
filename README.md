@@ -10,8 +10,8 @@ A standalone Android app from Pistol Whip Productions for sharing one phone's in
 - A fresh session passphrase is generated and shown only after group creation and the SOCKS endpoint are ready.
 - The Share SOCKS5 TCP/UDP listener binds to the group-owner P2P interface.
 - Credentials can be copied, displayed as a standard Wi-Fi QR code, or sent through Android's Sharesheet. No destination app list is hard-coded; Android offers compatible installed apps and the user chooses.
-- When Wi-Fi is off, Share/Receive opens Android Wi-Fi settings and resumes when you return. Android 10+ prevents ordinary apps from directly enabling Wi-Fi.
-- Receive offers a nearby DIRECT-WHIP network list, QR scanning, and a manual-entry fallback. Selecting a network opens a password step with active-session auto-reconnect checked by default.
+- When Wi-Fi is off, Share/Receive first requests Wi-Fi activation through the platform API. If Android/OEM policy rejects direct activation (common on Android 10+), the app opens the Wi-Fi system panel with the full Wi-Fi settings as fallback and resumes the requested flow when Wi-Fi is enabled.
+- Receive requests a Wi-Fi scan and displays recent DIRECT-WHIP results, QR scanning, and manual entry. Selecting a network opens a password step with Android-managed reconnect checked by default; the app does not cache the password or run a retry loop.
 - Receive can detect a DIRECT-WHIP network connected manually through Android Wi-Fi settings and continue into endpoint verification and the VPN/tunnel.
 - After the expected group and Share endpoint are verified, Receive requests Android VPN consent and starts the native TUN-to-SOCKS5 tunnel.
 - The receiver tunnel supports TCP, UDP, DNS and IPv4/IPv6 routing as the underlying network permits.
@@ -70,7 +70,7 @@ GitHub Actions runs the dependency checksum checks, unit tests and APK assembly 
 
 - Android/Samsung owns Wi-Fi Direct, Wi-Fi settings and background execution. Android 10+ blocks ordinary apps from enabling Wi-Fi directly; the app opens Wi-Fi settings and resumes on return, regardless of the app's Wi-Fi control special-access toggle.
 - Wi-Fi scan results require Android's location permission and may also require Location Services to be enabled. Some devices do not expose Wi-Fi Direct group-owner networks to ordinary Wi-Fi scanning or `WifiNetworkSpecifier`; connect through Android Wi-Fi settings and return to the app if needed.
-- Auto-reconnect is limited to the active Receive service session; credentials are not saved by the app.
+- The app does not store Wi-Fi passwords or implement its own reconnect loop. Auto reconnect keeps Android's network request active so the OS can manage reconnection; device/OEM behavior must be tested.
 - Android 10+ is required for the custom group SSID and app-assisted association.
 - Physical two-device TCP/UDP/DNS forwarding, IPv6 and long-duration Samsung behavior must be validated separately from CI.
 - No kill switch is implemented; if the VPN service exits, Android may restore normal routing.
