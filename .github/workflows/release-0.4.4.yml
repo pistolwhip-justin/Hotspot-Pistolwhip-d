@@ -136,7 +136,7 @@ jobs:
 
             Pure-black-background icon test APK. The synthwave artwork now has a solid #000000 backing in the app launcher icon and both Share/Receive Quick Settings tile icons; the released SVG asset uses the same background.
 
-            - App version: 0.4.4 (versionCode 8)
+            - App version: 0.4.4 (versionCode 9)
             - Debug-signed sideload test build.
             - Existing Wi-Fi Direct Share/Receive functionality retained.
 
