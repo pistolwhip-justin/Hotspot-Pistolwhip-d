@@ -521,8 +521,12 @@ private fun Dashboard(
                         State.setShareChecklistItem(context, index, checked)
                     }
                 )
-                RoleCard("Share", "Create a Wi-Fi Direct group and share this phone's internet connection.", sharing, shareHealthy, "Wi-Fi Direct · SOCKS5") {
-                    onShare(it)
+                RoleCard("Share", "Create a Wi-Fi Direct group and share this phone's internet connection.", sharing, shareHealthy, "Wi-Fi Direct · SOCKS5") { enabled ->
+                    if (!enabled) {
+                        shareChecklist = listOf(false, false)
+                        State.resetShareChecklist(context)
+                    }
+                    onShare(enabled)
                 }
             }
             if (sharing && shareSsid.isNotBlank() && sharePassphrase.isNotBlank()) {
@@ -541,8 +545,12 @@ private fun Dashboard(
                         State.setReceiveChecklistItem(context, index, checked)
                     }
                 )
-                RoleCard("Receive", "Join the Share phone's Wi-Fi Direct group and route device traffic through it.", receiving, receiveHealthy, "VPN · TCP + UDP") {
-                    onReceive(it)
+                RoleCard("Receive", "Join the Share phone's Wi-Fi Direct group and route device traffic through it.", receiving, receiveHealthy, "VPN · TCP + UDP") { enabled ->
+                    if (!enabled) {
+                        receiveChecklist = listOf(false, false)
+                        State.resetReceiveChecklist(context)
+                    }
+                    onReceive(enabled)
                 }
             }
             if (receiving) {
