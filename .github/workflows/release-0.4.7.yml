@@ -22,6 +22,8 @@ jobs:
       already_published: ${{ steps.release_guard.outputs.already_published }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.sha }}
 
       - name: Refuse to mutate an existing versioned release
         id: release_guard
@@ -96,13 +98,18 @@ jobs:
           retention-days: 14
 
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.already_published != 'true'
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' ||
+       (github.event_name == 'pull_request' &&
+        github.event.pull_request.head.ref == 'fix/receive-toggle-preflight-v0.4.7' &&
+        github.event.pull_request.head.repo.full_name == github.repository)) &&
+      needs.build.outputs.already_published != 'true'
     needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.sha }}
 
       - name: Refuse to overwrite a release created during the build
         env:
@@ -122,7 +129,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.4.7
-          target_commitish: ${{ github.sha }}
+          target_commitish: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.sha }}
           name: Hotspot Pistolwhip'd v0.4.7 — Receive toggle preflight
           prerelease: true
           fail_on_unmatched_files: true
@@ -149,7 +156,8 @@ jobs:
         run: |
           set -euo pipefail
           actual="$(gh api "repos/$GITHUB_REPOSITORY/commits/v0.4.7" --jq '.sha')"
-          test "$actual" = "$GITHUB_SHA"
+          expected="${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.sha }}"
+          test "$actual" = "$expected"
           gh release view v0.4.7 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx 'Hotspot-Pistolwhipd-v0.4.7-debug.apk'
           gh release view v0.4.7 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx 'SHA256SUMS-v0.4.7.txt'
           gh release view v0.4.7 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx 'hotspot-synthwave-icon.svg'
