@@ -1,6 +1,7 @@
 package com.pistolwhip.hotspot
 
 import android.content.Context
+import android.net.ConnectivityManager
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.Network
@@ -18,6 +19,8 @@ class TunnelVpnService : VpnService() {
     private var tunnelStarted = false
     private var activeGateway: String? = null
     private var activeNetwork: Network? = null
+    private var previousProcessNetwork: Network? = null
+    private var processNetworkBindingActive = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -50,13 +53,14 @@ class TunnelVpnService : VpnService() {
         else startForeground(NOTIFICATION_ID, notification)
 
         try {
-            if (Build.VERSION.SDK_INT >= 22 && network != null && !setUnderlyingNetworks(arrayOf(network))) {
-                throw IllegalStateException("Could not bind VPN to the selected Wi-Fi network")
+            if (network == null) {
+                throw IllegalStateException("Receive tunnel requires the selected Wi-Fi Direct network")
             }
             val builder = Builder()
                 .setSession("Hotspot Pistolwhip'd")
                 .setBlocking(false)
                 .setMtu(TUN_MTU)
+                .setUnderlyingNetworks(arrayOf(network))
                 .addAddress(TUN_IPV4, 30)
                 .addRoute("0.0.0.0", 0)
                 .addDnsServer(TUN_DNS)
@@ -67,6 +71,13 @@ class TunnelVpnService : VpnService() {
             builder.addDisallowedApplication(packageName)
             tun = builder.establish()
             val descriptor = tun ?: throw IllegalStateException("Android did not establish the VPN interface")
+
+            // The native HevSocks5Tunnel engine creates its own sockets and has no
+            // Network/socket-binding hook. Bind this app process to the selected
+            // local-only Wi-Fi Direct Network so those native SOCKS sockets reach
+            // the Share phone instead of the receiver's default/cellular network.
+            // The app UID is excluded from the VPN above, preventing a TUN loop.
+            bindTunnelProcessToNetwork(network)
 
             val config = File(cacheDir, "receiver-tunnel.yml")
             FileOutputStream(config, false).use { stream ->
@@ -101,12 +112,38 @@ class TunnelVpnService : VpnService() {
             if (!tunnelStarted || !TProxyService.TProxyIsRunning()) throw IllegalStateException("Native TCP/UDP tunnel did not start")
             State.setTunnel(this, true)
             (getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager)
-                .notify(NOTIFICATION_ID, Notifications.build(this, "Receive VPN", "Device traffic is routed through the sharing phone"))
+                .notify(NOTIFICATION_ID, Notifications.build(this, "Receive VPN", "VPN engine active · test real app traffic to confirm forwarding"))
         } catch (error: Throwable) {
             stopTunnel()
             (getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager)
                 .notify(NOTIFICATION_ID, Notifications.build(this, "Receive VPN unavailable", error.message ?: "Could not start VPN tunnel"))
             stopSelf()
+        }
+    }
+
+    private fun bindTunnelProcessToNetwork(network: Network) {
+        val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        if (!processNetworkBindingActive) {
+            previousProcessNetwork = manager.getBoundNetworkForProcess()
+        }
+        if (!manager.bindProcessToNetwork(network)) {
+            throw IllegalStateException("Could not bind native tunnel sockets to the selected Wi-Fi Direct network")
+        }
+        processNetworkBindingActive = true
+    }
+
+    private fun restoreTunnelProcessNetwork() {
+        if (!processNetworkBindingActive) return
+        val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val restored = manager.bindProcessToNetwork(previousProcessNetwork)
+        processNetworkBindingActive = false
+        previousProcessNetwork = null
+        if (!restored) {
+            // If the previous Network disappeared while the tunnel was active,
+            // clear the process binding rather than leave sockets pinned to the
+            // stale DIRECT-WHIP Network.
+            manager.bindProcessToNetwork(null)
+            State.setReceiveMessage("Tunnel stopped; Android reset the app's network binding because its previous network was unavailable")
         }
     }
 
@@ -116,6 +153,7 @@ class TunnelVpnService : VpnService() {
         State.setTunnel(this, false)
         try { tun?.close() } catch (_: Exception) { }
         tun = null
+        restoreTunnelProcessNetwork()
         activeGateway = null
         activeNetwork = null
     }

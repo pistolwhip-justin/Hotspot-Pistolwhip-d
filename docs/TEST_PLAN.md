@@ -80,3 +80,25 @@ CI success is not physical-device acceptance. Physical two-device association an
 - Quick Settings tile attempts before checklist completion are denied with a Toast; tiles still stop an active role normally.
 - Confirm Receive launches the DIRECT-WHIP network-selection flow after activation.
 - Verify the app does not represent these checkboxes as automatic system-state verification.
+
+
+## v0.4.6 — Receive tunnel upstream network binding
+
+### Code/CI
+- VPN Builder receives the selected DIRECT-WHIP Network through `Builder.setUnderlyingNetworks()` before `establish()`.
+- The service no longer calls service-level `setUnderlyingNetworks()` before VPN establishment.
+- The app process is bound to the selected P2P Network before native TProxy start; a failed bind prevents native startup and is reported.
+- The previous process-bound Network is restored after native stop, VPN startup failure, Receive stop and service destruction.
+- App UID remains excluded from the VPN.
+- Native dependency SHA checks, unit tests, APK build and APK ZIP integrity pass.
+
+### Physical two-phone acceptance (required; CI cannot perform)
+1. Use a Share phone with a working upstream internet connection and Mobile Hotspot off.
+2. Activate Share; confirm the P2P endpoint and passphrase appear.
+3. On Receive, join the exact DIRECT-WHIP SSID, approve VPN consent and wait for the VPN notification.
+4. Open `https://ismyinternetworking.com` and confirm the receiver has internet; also test multiple HTTPS sites.
+5. Test DNS resolution and a UDP-dependent app, then IPv6 if both networks support it.
+6. Stop Receive; verify ordinary receiver connectivity returns to its prior state and the app process is no longer bound to the P2P Network.
+7. Disconnect/reconnect the P2P network and verify the native tunnel does not report active if its upstream binding fails.
+
+Do not mark end-to-end forwarding as device-verified until the above test is completed on the user's phones.
