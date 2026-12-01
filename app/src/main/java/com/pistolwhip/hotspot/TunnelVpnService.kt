@@ -139,7 +139,11 @@ class TunnelVpnService : VpnService() {
         processNetworkBindingActive = false
         previousProcessNetwork = null
         if (!restored) {
-            State.setReceiveMessage("Tunnel stopped, but Android could not restore the app's previous network binding")
+            // If the previous Network disappeared while the tunnel was active,
+            // clear the process binding rather than leave sockets pinned to the
+            // stale DIRECT-WHIP Network.
+            manager.bindProcessToNetwork(null)
+            State.setReceiveMessage("Tunnel stopped; Android reset the app's network binding because its previous network was unavailable")
         }
     }
 
