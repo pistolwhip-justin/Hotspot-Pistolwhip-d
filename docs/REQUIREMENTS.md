@@ -73,3 +73,8 @@ The authoritative Wi-Fi Direct behavior is described in [WIFI_DIRECT_SPEC.md](WI
    - After tapping the toggle to activate receive choose the Wi-Fi network that begins with 'DIRECT-WHIP'
 
    Both items in the corresponding checklist must be checked before activation proceeds. An incomplete attempt displays a brief Toast-style message and leaves the role inactive. The same gate applies to Quick Settings tile activation and direct service starts. Checklist confirmations are per-role and are cleared when that role stops; they are user attestations, not automatic radio/network inspection.
+
+
+## v0.4.6 — Receiver native-socket network binding
+
+28. The receiver must explicitly route the native HevSocks5Tunnel engine's upstream SOCKS TCP/UDP sockets over the selected DIRECT-WHIP Wi-Fi Direct `Network`. The VPN Builder must declare that selected network before `establish()`. Because the native engine creates sockets without an Android `Network` parameter or per-socket binding hook, bind the app process to the selected network while the native engine is active; save and restore the process's prior network binding when the tunnel stops or fails. Do not call `VpnService.setUnderlyingNetworks()` before VPN establishment, and do not treat the VPN's underlying-network metadata alone as socket routing.
