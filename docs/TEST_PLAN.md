@@ -121,3 +121,12 @@ Do not mark end-to-end forwarding as device-verified until the above test is com
 7. Confirm Share's existing Wi-Fi behavior and the Share/Receive checklist text/requirements are unchanged.
 
 CI verifies decision logic and build integrity only. The UI paths and real two-device tunnel traffic require physical-device testing.
+
+
+## v0.4.7 CI verification record — 2026-12-01
+
+- GitHub Actions build/test gate passed for the v0.4.7 source; ReceivePreflight unit tests and existing unit tests passed.
+- Release tag `v0.4.7` was checked against source commit `4408333407e1c20c072b3bf7d1ab06c02dae6efc`.
+- The exact published APK asset was downloaded in Actions, checked with `SHA256SUMS-v0.4.7.txt`, compared with GitHub's published asset digest, and uploaded as a delivery artifact. Run: [46628027287](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/actions/runs/46628027287).
+- APK SHA-256: `234028d782800aa6b8007ab48f8c565c446b3d4299ab734c8a4c6530eb05999f`.
+- Physical-device UI behavior and two-phone traffic acceptance remain pending; CI does not certify those checks.
