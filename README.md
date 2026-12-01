@@ -1,6 +1,6 @@
 # 📡 Hotspot Pistolwhip'd
 
-&nbsp;&nbsp;![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)&nbsp;&nbsp;&nbsp;&nbsp;![Maintained](https://img.shields.io/badge/maintained-active-green.svg)&nbsp;&nbsp;&nbsp;&nbsp;![Version](https://img.shields.io/badge/version-0.4.6-blueviolet.svg)
+&nbsp;&nbsp;![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)&nbsp;&nbsp;&nbsp;&nbsp;![Maintained](https://img.shields.io/badge/maintained-active-green.svg)&nbsp;&nbsp;&nbsp;&nbsp;![Version](https://img.shields.io/badge/version-0.4.7-blueviolet.svg)
 
 Welcome to **Hotspot Pistolwhip'd**—a little Wi-Fi Direct experiment built to make sharing and receiving a nearby phone's connection more explicit, without leaning on Android's usual hotspot/tethering flow. It is a standalone Android project, not *Phuck My Hotspot*; different app, different repository, different purpose.
 
@@ -49,15 +49,19 @@ The point isn't to claim a magic carrier-policy bypass. Wi-Fi, Wi-Fi Direct, VPN
 └── README.md
 ```
 
-## 📱 Test APK — v0.4.6
+## 📱 Test APK — v0.4.7
 
-The v0.4.6 receiver-routing test build is published by GitHub Actions after the versioned workflow passes:
+The v0.4.7 Receive-toggle preflight test build is published by GitHub Actions after the versioned workflow passes:
 
-- [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.6)
-- [Direct APK download](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.6/Hotspot-Pistolwhipd-v0.4.6-debug.apk)
-- [SHA-256 checksum file](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.6/SHA256SUMS-v0.4.6.txt)
+- [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.7)
+- [Direct APK download](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.7/Hotspot-Pistolwhipd-v0.4.7-debug.apk)
+- [SHA-256 checksum file](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.7/SHA256SUMS-v0.4.7.txt)
 
-The v0.4.6 test build includes the v0.4.5 Share/Receive preconnect checklist and corrects the receiver's upstream network routing: the selected DIRECT-WHIP network is configured on the VPN Builder before TUN establishment, and the app process is temporarily bound to that P2P network for the native HevSocks5Tunnel sockets, restoring its previous binding on shutdown/failure. This is a debug-signed sideload test APK—not a production release. CI cannot verify end-to-end phone traffic; physical two-device acceptance remains pending.
+The Receive dashboard toggle now checks Wi-Fi before proceeding. If Wi-Fi is off, it shows a brief Toast and leaves Receive inactive. If Wi-Fi is on but the phone is not connected to a DIRECT-WHIP network, the existing network-selection overlay opens. If a DIRECT-WHIP network is already connected, the overlay is skipped and Receive proceeds through Android VPN consent and the existing Share-endpoint/tunnel checks. Unit tests cover the preflight decision. This is a debug-signed sideload test APK—not a production release. CI cannot verify end-to-end phone traffic; physical two-device acceptance remains pending.
+
+## 📱 Previous test release — v0.4.6
+
+The v0.4.6 test build corrected the receiver's upstream network routing: the selected DIRECT-WHIP network is configured on the VPN Builder before TUN establishment, and the app process is temporarily bound to that P2P network for the native HevSocks5Tunnel sockets, restoring its previous binding on shutdown/failure.
 
 ## 📡 What the v0.4.5 checklist adds
 
@@ -80,7 +84,7 @@ Both items must be checked before Share or Receive starts. An incomplete toggle 
 1. Install the same v0.4.5 APK on both phones.
 2. On phone A, enable Share and confirm the SSID is exactly DIRECT-WHIP-[phonename].
 3. Share the displayed QR or credentials using Android's Sharesheet.
-4. On phone B, enable Receive, scan/select the network, and complete the password/connection step. If app-assisted association isn't available, connect in Android Wi-Fi settings and return to Receive.
+4. On phone B, tap Receive. If Wi-Fi is off, confirm the Toast and turn Wi-Fi on yourself. If the phone is not connected to DIRECT-WHIP, use the existing overlay to scan/select, scan the QR, enter credentials, or open Android Wi-Fi settings. Once DIRECT-WHIP is connected, tap Receive again if needed; the overlay should be skipped and VPN consent/endpoint checks should proceed.
 5. Approve Android's VPN permission.
 6. Test TCP browsing, DNS and UDP-dependent apps through phone A; test IPv6 when supported by the group and upstream network.
 7. Test disconnect/reconnect, stop/start, multiple receivers, screen-off behavior and Samsung/One UI background restrictions.
