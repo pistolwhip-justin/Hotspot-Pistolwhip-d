@@ -101,7 +101,8 @@ jobs:
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/main' ||
        (github.event_name == 'pull_request' &&
-        github.event.pull_request.head.ref == 'fix/receive-toggle-preflight-v0.4.7' &&
+        (github.event.pull_request.head.ref == 'fix/receive-toggle-preflight-v0.4.7' ||
+         github.event.pull_request.head.ref == 'release/v0.4.7-ci') &&
         github.event.pull_request.head.repo.full_name == github.repository)) &&
       needs.build.outputs.already_published != 'true'
     needs: build
