@@ -51,11 +51,12 @@ The point isn't to claim a magic carrier-policy bypass. Wi-Fi, Wi-Fi Direct, VPN
 
 ## 📱 Test APK — v0.4.7
 
-The v0.4.7 Receive-toggle preflight test build is published by GitHub Actions after the versioned workflow passes:
+The v0.4.7 Receive-toggle preflight test build is available in the versioned GitHub Release. The exact published APK was downloaded and verified against both the release checksum file and GitHub's asset SHA-256:
 
 - [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.7)
 - [Direct APK download](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.7/Hotspot-Pistolwhipd-v0.4.7-debug.apk)
 - [SHA-256 checksum file](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.7/SHA256SUMS-v0.4.7.txt)
+- SHA-256: `234028d782800aa6b8007ab48f8c565c446b3d4299ab734c8a4c6530eb05999f`
 
 The Receive dashboard toggle now checks Wi-Fi before proceeding. If Wi-Fi is off, it shows a brief Toast and leaves Receive inactive. If Wi-Fi is on but the phone is not connected to a DIRECT-WHIP network, the existing network-selection overlay opens. If a DIRECT-WHIP network is already connected, the overlay is skipped and Receive proceeds through Android VPN consent and the existing Share-endpoint/tunnel checks. Unit tests cover the preflight decision. This is a debug-signed sideload test APK—not a production release. CI cannot verify end-to-end phone traffic; physical two-device acceptance remains pending.
 
