@@ -59,6 +59,8 @@ The v0.4.7 Receive-toggle preflight test build is published by GitHub Actions af
 
 The Receive dashboard toggle now checks Wi-Fi before proceeding. If Wi-Fi is off, it shows a brief Toast and leaves Receive inactive. If Wi-Fi is on but the phone is not connected to a DIRECT-WHIP network, the existing network-selection overlay opens. If a DIRECT-WHIP network is already connected, the overlay is skipped and Receive proceeds through Android VPN consent and the existing Share-endpoint/tunnel checks. Unit tests cover the preflight decision. This is a debug-signed sideload test APK—not a production release. CI cannot verify end-to-end phone traffic; physical two-device acceptance remains pending.
 
+For v0.4.7, the dedicated release workflow also supports a controlled same-repository release-validation PR. In that path it checks out and tags the PR's current `main` base commit, and its final verification requires the release tag to resolve to that exact source SHA.
+
 ## 📱 Previous test release — v0.4.6
 
 The v0.4.6 test build corrected the receiver's upstream network routing: the selected DIRECT-WHIP network is configured on the VPN Builder before TUN establishment, and the app process is temporarily bound to that P2P network for the native HevSocks5Tunnel sockets, restoring its previous binding on shutdown/failure.
