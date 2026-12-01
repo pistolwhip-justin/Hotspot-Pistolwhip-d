@@ -81,7 +81,8 @@
 - Date: 2026-11-29
 - Decision: If Wi-Fi is off, Share/Receive first attempts the platform Wi-Fi enable API. If rejected, it opens Android's Wi-Fi system panel/settings and resumes the pending role when Wi-Fi becomes enabled. An already-connected DIRECT-WHIP network bypasses the credential overlay.
 - Rationale: The toggle should initiate the requested service flow rather than require the user to pre-enable Wi-Fi or repeat the action after settings.
-- Status: Implemented in v0.4.0 source; device verification pending.
+- Status: Original behavior implemented in v0.4.0 source; for the dashboard Receive toggle this behavior is superseded by D-019. Share retains its platform Wi-Fi enable/settings behavior. Device verification pending.
+
 
 ## D-015 — Receive network picker and active-session reconnect
 - Date: 2026-11-29
@@ -111,3 +112,11 @@
 - Rationale: Receiver must connect its native SOCKS TCP/UDP sockets to the group-owner gateway over DIRECT-WHIP. Merely associating with the P2P group or reporting VPN engine running does not route those sockets through that local-only network.
 - Boundary: Process binding is temporary and must be restored. CI cannot prove actual carrier internet forwarding; physical two-device testing remains required.
 - Status: Implemented in v0.4.6 source; CI and user-device verification pending.
+
+
+## D-019 — Dashboard Receive toggle preflight
+- Date: 2026-12-01
+- Decision: When the dashboard Receive toggle is enabled, first check whether Wi-Fi is enabled. If off, show a brief Toast that Wi-Fi must be turned on and leave Receive inactive; do not attempt to enable Wi-Fi or open system settings from this toggle. If Wi-Fi is enabled but no DIRECT-WHIP SSID is currently connected (disconnected or connected to another network), show the existing Receive connection overlay. If a DIRECT-WHIP SSID is already connected, skip the overlay and proceed to the existing VPN consent and receiver startup/endpoint checks.
+- Rationale: Make Receive activation respond to the user's current radio/network state without unexpectedly changing Wi-Fi settings or requesting VPN consent before the required local network is present.
+- Boundary: Share behavior is unchanged. The existing endpoint verification remains mandatory before the VPN/tunnel is established. Quick Settings and system fallback paths are not silently redefined by this dashboard-toggle decision.
+- Status: Implemented in v0.4.7 source; unit tests and GitHub Actions validation pending; physical-device verification required.
