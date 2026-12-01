@@ -124,7 +124,7 @@ class TunnelVpnService : VpnService() {
     private fun bindTunnelProcessToNetwork(network: Network) {
         val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         if (!processNetworkBindingActive) {
-            previousProcessNetwork = ConnectivityManager.getBoundNetworkForProcess()
+            previousProcessNetwork = manager.getBoundNetworkForProcess()
         }
         if (!manager.bindProcessToNetwork(network)) {
             throw IllegalStateException("Could not bind native tunnel sockets to the selected Wi-Fi Direct network")
