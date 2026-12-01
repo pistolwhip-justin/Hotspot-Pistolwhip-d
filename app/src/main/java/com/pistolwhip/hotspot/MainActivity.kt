@@ -175,6 +175,24 @@ class MainActivity : ComponentActivity() {
             State.setReceive(this, false)
             return
         }
+        val wifi = getSystemService(Context.WIFI_SERVICE) as WifiManager
+        if (!wifi.isWifiEnabled) {
+            State.setReceiveMessage("Wi-Fi needs to be turned on before Receive can start")
+            Toast.makeText(this, "Wi-Fi needs to be turned on", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // A Receive tap is a preflight, not an unconditional VPN launch.
+        // Only a currently connected DIRECT-WHIP network may proceed to VPN consent.
+        if (findConnectedDirectSsid().isNullOrBlank()) {
+            credentialSsid = ""
+            credentialPassword = ""
+            showCredentialPasswordStep = false
+            State.setReceiveMessage("Connect to a DIRECT-WHIP network to start Receive")
+            showCredentialDialog = true
+            return
+        }
+
         ensureNearbyPermission(PendingAction.RECEIVE)
     }
 
