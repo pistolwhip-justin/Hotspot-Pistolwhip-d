@@ -1,6 +1,6 @@
 # 📡 Hotspot Pistolwhip'd
 
-&nbsp;&nbsp;![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)&nbsp;&nbsp;&nbsp;&nbsp;![Maintained](https://img.shields.io/badge/maintained-active-green.svg)&nbsp;&nbsp;&nbsp;&nbsp;![Version](https://img.shields.io/badge/version-0.4.4-blueviolet.svg)
+&nbsp;&nbsp;![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)&nbsp;&nbsp;&nbsp;&nbsp;![Maintained](https://img.shields.io/badge/maintained-active-green.svg)&nbsp;&nbsp;&nbsp;&nbsp;![Version](https://img.shields.io/badge/version-0.4.5-blueviolet.svg)
 
 Welcome to **Hotspot Pistolwhip'd**—a little Wi-Fi Direct experiment built to make sharing and receiving a nearby phone's connection more explicit, without leaning on Android's usual hotspot/tethering flow. It is a standalone Android project, not *Phuck My Hotspot*; different app, different repository, different purpose.
 
@@ -49,19 +49,35 @@ The point isn't to claim a magic carrier-policy bypass. Wi-Fi, Wi-Fi Direct, VPN
 └── README.md
 ```
 
-## 📱 Test APK — v0.4.4
+## 📱 Test APK — v0.4.5
 
-The v0.4.4 test build will be published by GitHub Actions after the versioned workflow passes:
+The v0.4.5 checklist test build is published by GitHub Actions after the versioned workflow passes:
 
-- [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.4)
-- [Direct APK download](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.4/Hotspot-Pistolwhipd-v0.4.4-debug.apk)
-- [SHA-256 checksum file](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.4/SHA256SUMS-v0.4.4.txt)
+- [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.5)
+- [Direct APK download](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.5/Hotspot-Pistolwhipd-v0.4.5-debug.apk)
+- [SHA-256 checksum file](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.5/SHA256SUMS-v0.4.5.txt)
 
-The v0.4.4 test build includes a pure-black background behind the synthwave artwork in the launcher and both Quick Settings tiles. This is a debug-signed sideload test APK—not a production release. Physical two-device acceptance remains pending.
+The v0.4.5 test build adds the Share and Receive preconnect checklists. Both confirmations in the relevant section are required before activation; an incomplete attempt shows a short message and leaves the role inactive. The same gate applies to Quick Settings tiles. The checklist is cleared when that role stops. The checkboxes are user confirmations, not automatic checks of Android's Mobile Hotspot or Wi-Fi state. This is a debug-signed sideload test APK—not a production release. Physical two-device acceptance remains pending.
+
+## 📡 What the v0.4.5 checklist adds
+
+Before each role card, the dashboard shows the following user-confirmation checklist:
+
+**Share**
+- Prior to sharing your internet please confirm the following:
+- [ ] Mobile Hotspot is off
+- [ ] Wi-Fi is on & NOT connected to a Wi-Fi network
+
+**Receive**
+- Prior to receiving internet please confirm the following:
+- [ ] WI-FI is on & NOT connected to a Wi-Fi network
+- [ ] After tapping the toggle to activate receive choose the Wi-Fi network that begins with 'DIRECT-WHIP'
+
+Both items must be checked before Share or Receive starts. An incomplete toggle attempt displays a brief Toast. Quick Settings activation is also gated; stopping a role clears its confirmations.
 
 ## 🧪 Two-phone test
 
-1. Install the same v0.4.4 APK on both phones.
+1. Install the same v0.4.5 APK on both phones.
 2. On phone A, enable Share and confirm the SSID is exactly DIRECT-WHIP-[phonename].
 3. Share the displayed QR or credentials using Android's Sharesheet.
 4. On phone B, enable Receive, scan/select the network, and complete the password/connection step. If app-assisted association isn't available, connect in Android Wi-Fi settings and return to Receive.
