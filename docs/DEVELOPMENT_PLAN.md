@@ -78,3 +78,23 @@ This phase remains separate; no AI, cloud relay, remote VPN server, traffic insp
 **Automated gate:** all checklist readiness tests pass, existing unit tests pass, native dependency hashes pass, and the v0.4.5 debug APK assembles with ZIP integrity checked.
 
 **User/device gate:** verify the copy/layout, checklist behavior, Toast, role reset, Quick Settings prevention, and existing two-phone Share/Receive flow on Android. CI cannot verify whether the user actually switched off Mobile Hotspot or disconnected Wi-Fi; those boxes are user attestations.
+
+
+## v0.4.6 — Receive tunnel routing correction
+
+User-reported failure: Receiver associated with the DIRECT-WHIP Wi-Fi Direct group, but ordinary app internet checks failed.
+
+Focused diagnosis in v0.4.5 source:
+- `TunnelVpnService` called the service-level `setUnderlyingNetworks()` before `Builder.establish()`; Android's API contract requires `Builder.setUnderlyingNetworks()` for pre-establish configuration.
+- HevSocks5Tunnel creates upstream sockets inside native code. The JNI wrapper supplies only a YAML config path and TUN fd; it does not bind those sockets to the selected Android `Network`. The pre-tunnel SOCKS probe uses `network.socketFactory`, so it could succeed even while native upstream sockets used the receiver's default network.
+
+Implementation:
+- Set the selected DIRECT-WHIP network on the VPN Builder before TUN establishment.
+- Bind the app process to the selected P2P network before native engine start.
+- Save and restore the prior process network binding on tunnel shutdown/start failure.
+- Keep the app UID excluded from its VPN to prevent proxy recursion.
+- Update README, architecture, requirements, decision record and physical acceptance checklist.
+
+**Automated gate:** native library hashes, existing unit tests, debug APK assembly and ZIP integrity pass; versioned release workflow publishes v0.4.6 only from the exact main commit.
+
+**Device acceptance gate:** On two phones, connect Share to an internet-providing upstream; join DIRECT-WHIP on Receive; approve VPN; verify `ismyinternetworking.com` and normal HTTPS browsing; confirm DNS and UDP-dependent traffic; stop Receive and verify its previous process binding/routing is restored. This device gate is not satisfied by CI.
