@@ -102,3 +102,12 @@
 - Rationale: Make the required radio/network preconditions explicit before starting the Wi-Fi Direct service.
 - Boundary: The checkboxes are user attestations. Do not claim the app programmatically verifies conventional Mobile Hotspot state or Wi-Fi disconnection.
 - Status: Implemented in v0.4.5 source; automated and physical-device validation pending.
+
+
+## D-018 — Bind native Receive sockets to the Wi-Fi Direct Network
+- Date: 2026-12-01
+- Decision: Configure the selected Wi-Fi Direct Network on the VPN Builder before TUN establishment, then bind the app process to that Network while HevSocks5Tunnel is running and restore the prior process binding on shutdown/failure.
+- Evidence: The v0.4.5 code called `VpnService.setUnderlyingNetworks()` before VPN establishment; Android's API contract says this service method only succeeds after establishment and the pre-establish setting belongs on `VpnService.Builder`. The native HevSocks5Tunnel JNI API accepts a config path and TUN file descriptor but no Android Network/socket-binding handle, so its upstream sockets otherwise use the process/system default network rather than necessarily the P2P group.
+- Rationale: Receiver must connect its native SOCKS TCP/UDP sockets to the group-owner gateway over DIRECT-WHIP. Merely associating with the P2P group or reporting VPN engine running does not route those sockets through that local-only network.
+- Boundary: Process binding is temporary and must be restored. CI cannot prove actual carrier internet forwarding; physical two-device testing remains required.
+- Status: Implemented in v0.4.6 source; CI and user-device verification pending.
