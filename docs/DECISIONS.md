@@ -94,3 +94,11 @@
 - Decision: Use a solid pure-black (#000000) background behind the synthwave artwork in the launcher/app icon and both Share/Receive Quick Settings tile icons; the published artwork SVG also uses the same black background.
 - Rationale: The artwork does not present well against white or transparent backgrounds.
 - Status: Approved by user; source updated for v0.4.4 test build.
+
+
+## D-017 — Share/Receive preconnect checklist
+- Date: 2026-12-01
+- Decision: Add the user-provided preconnect instruction and two checkboxes immediately above each Share and Receive role card. Require both confirmations before activating the corresponding role; show a brief Toast when activation is attempted before completion. Apply the same guard to Quick Settings and direct service starts. Clear the relevant confirmations when that role stops.
+- Rationale: Make the required radio/network preconditions explicit before starting the Wi-Fi Direct service.
+- Boundary: The checkboxes are user attestations. Do not claim the app programmatically verifies conventional Mobile Hotspot state or Wi-Fi disconnection.
+- Status: Implemented in v0.4.5 source; automated and physical-device validation pending.

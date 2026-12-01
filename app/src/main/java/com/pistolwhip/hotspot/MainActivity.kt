@@ -19,6 +19,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -115,8 +116,22 @@ class MainActivity : ComponentActivity() {
                     wifiScanMessage = wifiScanMessage,
                     onSsidChange = { credentialSsid = it },
                     onPasswordChange = { credentialPassword = it },
-                    onShare = { enabled -> toggleShare(enabled) },
-                    onReceive = { enabled -> toggleReceive(enabled) },
+                    onShare = { enabled ->
+                        if (enabled && !State.shareChecklistComplete(this)) {
+                            Toast.makeText(this, "Complete the Share preconnect checklist first.", Toast.LENGTH_SHORT).show()
+                        } else {
+                            if (!enabled) State.resetShareChecklist(this)
+                            toggleShare(enabled)
+                        }
+                    },
+                    onReceive = { enabled ->
+                        if (enabled && !State.receiveChecklistComplete(this)) {
+                            Toast.makeText(this, "Complete the Receive preconnect checklist first.", Toast.LENGTH_SHORT).show()
+                        } else {
+                            if (!enabled) State.resetReceiveChecklist(this)
+                            toggleReceive(enabled)
+                        }
+                    },
                     onConnect = { ssid, password, autoReconnect -> connectToWifiDirect(ssid, password, autoReconnect) },
                     onScan = { scanWifiQr() },
                     onRefreshNetworks = { refreshWifiNetworks() },
@@ -137,6 +152,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun toggleShare(enabled: Boolean) {
+        if (enabled && !State.shareChecklistComplete(this)) {
+            Toast.makeText(this, "Complete the Share preconnect checklist first.", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (!enabled) {
             startService(Intent(this, ShareService::class.java).setAction(ShareService.ACTION_STOP))
             State.setShare(this, false)
@@ -146,6 +165,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun toggleReceive(enabled: Boolean) {
+        if (enabled && !State.receiveChecklistComplete(this)) {
+            Toast.makeText(this, "Complete the Receive preconnect checklist first.", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (!enabled) {
             startService(Intent(this, ReceiveService::class.java).setAction(ReceiveService.ACTION_STOP))
             stopService(Intent(this, TunnelVpnService::class.java))
@@ -460,9 +483,13 @@ private fun Dashboard(
     val shareAddress by State.shareAddress.collectAsState()
     val receiveMessage by State.receiveMessage.collectAsState()
     val receiveSsid by State.receiveSsid.collectAsState()
+    var shareChecklist by remember(context) { mutableStateOf(State.shareChecklist(context)) }
+    var receiveChecklist by remember(context) { mutableStateOf(State.receiveChecklist(context)) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         State.refresh(context)
+        shareChecklist = State.shareChecklist(context)
+        receiveChecklist = State.receiveChecklist(context)
     }
     LaunchedEffect(showCredentialDialog, passwordStep) {
         if (showCredentialDialog && !passwordStep) onRefreshNetworks()
@@ -484,14 +511,47 @@ private fun Dashboard(
                 Text("Hotspot Pistolwhip'd", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.SemiBold)
                 Text("A direct phone-to-phone connection.", color = Color(0xffaaaaaa), fontSize = 12.sp)
             }
-            RoleCard("Share", "Create a Wi-Fi Direct group and share this phone's internet connection.", sharing, shareHealthy, "Wi-Fi Direct · SOCKS5") {
-                onShare(it)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                PreconnectChecklist(
+                    instruction = "Prior to sharing your internet please confirm the following:",
+                    items = listOf("Mobile Hotspot is off", "Wi-Fi is on & NOT connected to a Wi-Fi network"),
+                    checkedItems = shareChecklist,
+                    onItemChecked = { index, checked ->
+                        shareChecklist = shareChecklist.toMutableList().also { it[index] = checked }
+                        State.setShareChecklistItem(context, index, checked)
+                    }
+                )
+                RoleCard("Share", "Create a Wi-Fi Direct group and share this phone's internet connection.", sharing, shareHealthy, "Wi-Fi Direct · SOCKS5") { enabled ->
+                    if (!enabled) {
+                        shareChecklist = listOf(false, false)
+                        State.resetShareChecklist(context)
+                    }
+                    onShare(enabled)
+                }
             }
             if (sharing && shareSsid.isNotBlank() && sharePassphrase.isNotBlank()) {
                 ShareCredentialsPanel(shareSsid, sharePassphrase, shareAddress)
             }
-            RoleCard("Receive", "Join the Share phone's Wi-Fi Direct group and route device traffic through it.", receiving, receiveHealthy, "VPN · TCP + UDP") {
-                onReceive(it)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                PreconnectChecklist(
+                    instruction = "Prior to receiving internet please confirm the following:",
+                    items = listOf(
+                        "WI-FI is on & NOT connected to a Wi-Fi network",
+                        "After tapping the toggle to activate receive choose the Wi-Fi network that begins with 'DIRECT-WHIP'"
+                    ),
+                    checkedItems = receiveChecklist,
+                    onItemChecked = { index, checked ->
+                        receiveChecklist = receiveChecklist.toMutableList().also { it[index] = checked }
+                        State.setReceiveChecklistItem(context, index, checked)
+                    }
+                )
+                RoleCard("Receive", "Join the Share phone's Wi-Fi Direct group and route device traffic through it.", receiving, receiveHealthy, "VPN · TCP + UDP") { enabled ->
+                    if (!enabled) {
+                        receiveChecklist = listOf(false, false)
+                        State.resetReceiveChecklist(context)
+                    }
+                    onReceive(enabled)
+                }
             }
             if (receiving) {
                 Card(
@@ -534,6 +594,27 @@ private fun Dashboard(
             connectionMessage = receiveMessage,
             onDismiss = onDismissCredentials
         )
+    }
+}
+
+@Composable
+private fun PreconnectChecklist(
+    instruction: String,
+    items: List<String>,
+    checkedItems: List<Boolean>,
+    onItemChecked: (Int, Boolean) -> Unit
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(instruction, color = Color(0xffaaaaaa), fontSize = 12.sp, lineHeight = 16.sp)
+        items.forEachIndexed { index, item ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Checkbox(
+                    checked = checkedItems.getOrElse(index) { false },
+                    onCheckedChange = { onItemChecked(index, it) }
+                )
+                Text(item, color = Color(0xffbdbdbd), fontSize = 12.sp, lineHeight = 16.sp)
+            }
+        }
     }
 }
 

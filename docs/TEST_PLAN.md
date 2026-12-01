@@ -61,3 +61,22 @@ CI success is not physical-device acceptance. Physical two-device association an
 - v0.4.1 [release](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.1) published from source commit `4c5dc5823fc146bb1e636b55972739ff886dae94`. Actions run [46251699508](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/actions/runs/46251699508) passed native-library checksum validation, unit tests, APK assembly, APK ZIP integrity and release/tag verification.
 - Published v0.4.1 APK: [direct asset](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.1/Hotspot-Pistolwhipd-v0.4.1-debug.apk). GitHub release asset metadata SHA-256 and downloaded CI artifact SHA-256 both match: `027198467192c3dd0584c85e4b5f781dca8c839466c685c6dd5e5b20788fd324`. APK ZIP integrity passed.
 - Physical two-device association, end-to-end TCP/UDP/DNS/IPv6 and Samsung background acceptance remain pending user testing.
+
+
+## v0.4.5 preconnect checklist validation
+
+### Automated
+- Share readiness is false unless exactly both Share confirmation items are checked.
+- Receive readiness is false unless exactly both Receive confirmation items are checked.
+- Empty, partial and unexpected checklist lengths cannot pass readiness.
+- Existing unit tests, native ABI checksum validation, APK assembly and APK ZIP integrity continue to pass.
+
+### UI/device
+- Both supplied instruction paragraphs appear immediately above their respective role cards in paragraph font, not as headings.
+- Each role shows the exact two supplied checklist labels.
+- With either item unchecked, tapping the role switch displays a short Toast and leaves the role inactive.
+- Checking both permits activation; unchecking a box blocks the next start attempt.
+- Stopping Share or Receive clears that role's confirmations.
+- Quick Settings tile attempts before checklist completion are denied with a Toast; tiles still stop an active role normally.
+- Confirm Receive launches the DIRECT-WHIP network-selection flow after activation.
+- Verify the app does not represent these checkboxes as automatic system-state verification.

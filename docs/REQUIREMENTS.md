@@ -56,3 +56,20 @@ The authoritative Wi-Fi Direct behavior is described in [WIFI_DIRECT_SPEC.md](WI
 - Phase 1/2 source commit c0be9dde255cbb366711ac992a7a9397e06eb910 passed GitHub Actions unit tests and debug APK assembly; native ABI checksum validation also passed.
 - v0.3.0 debug-signed test release is published through the dedicated versioned GitHub Release workflow.
 - Physical-device acceptance remains separate and is recorded in [TEST_PLAN.md](TEST_PLAN.md).
+
+
+## v0.4.5 — Preconnect checklist and activation gate
+
+27. Place the user-confirmation checklist immediately above each Share and Receive section, using paragraph-sized instruction text rather than a new heading. Share must display exactly:
+
+   - Prior to sharing your internet please confirm the following:
+   - Mobile Hotspot is off
+   - Wi-Fi is on & NOT connected to a Wi-Fi network
+
+   Receive must display exactly:
+
+   - Prior to receiving internet please confirm the following:
+   - WI-FI is on & NOT connected to a Wi-Fi network
+   - After tapping the toggle to activate receive choose the Wi-Fi network that begins with 'DIRECT-WHIP'
+
+   Both items in the corresponding checklist must be checked before activation proceeds. An incomplete attempt displays a brief Toast-style message and leaves the role inactive. The same gate applies to Quick Settings tile activation and direct service starts. Checklist confirmations are per-role and are cleared when that role stops; they are user attestations, not automatic radio/network inspection.

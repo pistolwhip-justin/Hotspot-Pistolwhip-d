@@ -14,6 +14,7 @@ import android.net.wifi.WifiManager
 import android.net.wifi.p2p.WifiP2pManager
 import android.os.Build
 import android.os.IBinder
+import android.widget.Toast
 import java.io.ByteArrayOutputStream
 import java.io.EOFException
 import java.net.InetSocketAddress
@@ -37,6 +38,12 @@ class ReceiveService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             stopReceiver()
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        if (!State.receiveChecklistComplete(this)) {
+            Toast.makeText(this, "Complete the Receive preconnect checklist first.", Toast.LENGTH_SHORT).show()
             stopSelf()
             return START_NOT_STICKY
         }
