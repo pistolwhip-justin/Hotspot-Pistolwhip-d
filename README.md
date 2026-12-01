@@ -1,6 +1,6 @@
 # 📡 Hotspot Pistolwhip'd
 
-&nbsp;&nbsp;![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)&nbsp;&nbsp;&nbsp;&nbsp;![Maintained](https://img.shields.io/badge/maintained-active-green.svg)&nbsp;&nbsp;&nbsp;&nbsp;![Version](https://img.shields.io/badge/version-0.4.3%20icon%20refresh-blueviolet.svg)
+&nbsp;&nbsp;![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)&nbsp;&nbsp;&nbsp;&nbsp;![Maintained](https://img.shields.io/badge/maintained-active-green.svg)&nbsp;&nbsp;&nbsp;&nbsp;![Version](https://img.shields.io/badge/version-0.4.3-blueviolet.svg)
 
 Welcome to **Hotspot Pistolwhip'd**—a little Wi-Fi Direct experiment built to make sharing and receiving a nearby phone's connection more explicit, without leaning on Android's usual hotspot/tethering flow. It is a standalone Android project, not *Phuck My Hotspot*; different app, different repository, different purpose.
 
@@ -57,12 +57,11 @@ The supplied 80s synthwave Wi-Fi artwork has been traced into a transparent, mul
 
 ## 📱 Test APK — v0.4.3
 
-The icon-refresh test build is published by GitHub Actions after the versioned workflow passes:
+The v0.4.3 test build is published by GitHub Actions after the versioned workflow passes:
 
 - [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.3)
 - [Direct APK download](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.3/Hotspot-Pistolwhipd-v0.4.3-debug.apk)
 - [SHA-256 checksum file](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.3/SHA256SUMS-v0.4.3.txt)
-- [Icon asset in the release](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.3/hotspot-synthwave-icon.svg)
 
 This is a debug-signed sideload test APK—not a production release. Physical two-device acceptance remains pending.
 
@@ -88,7 +87,7 @@ gradle wrapper --gradle-version 8.9 --gradle-distribution-sha256-sum=d725d707bfa
 ./gradlew --no-daemon testDebugUnitTest assembleDebug
 ```
 
-The versioned GitHub Actions workflow checks pinned native-library hashes, runs unit tests, assembles the debug APK, checks APK ZIP integrity and publishes the APK, checksum and icon asset.
+The versioned GitHub Actions workflow checks pinned native-library hashes, runs unit tests, assembles the debug APK, checks APK ZIP integrity and publishes the APK and checksum.
 
 ## 🛠️ Development
 
@@ -110,4 +109,4 @@ The receiver uses [HevSocks5Tunnel](https://github.com/heiher/hev-socks5-tunnel)
 
 ---
 
-Last updated: 2026-11-29
+Last updated: 2026-12-01
