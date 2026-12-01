@@ -65,3 +65,16 @@ This phase remains separate; no AI, cloud relay, remote VPN server, traffic insp
 - v0.3.0 test release: [GitHub Release](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.3.0), workflow [run 46100179331](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/actions/runs/46100179331). CI checks passed and the tag target was verified.
 - v0.4.1 [release](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.1) and CI result verified as above.
 - Physical two-device association, end-to-end TCP/UDP/DNS/IPv6 and Samsung background acceptance remain pending user testing.
+
+
+## v0.4.5 — Preconnect checklist patch
+
+- Add the supplied paragraph copy and two checkboxes directly above each Share/Receive role card.
+- Gate activation on both role-specific confirmations; incomplete activation shows a brief Toast and does not start the role.
+- Apply the same readiness rule to Quick Settings tiles and service entry points, without changing their established active/stop behavior.
+- Reset the relevant checklist when its role stops.
+- Add pure readiness-rule unit tests and update the README and versioned release workflow.
+
+**Automated gate:** all checklist readiness tests pass, existing unit tests pass, native dependency hashes pass, and the v0.4.5 debug APK assembles with ZIP integrity checked.
+
+**User/device gate:** verify the copy/layout, checklist behavior, Toast, role reset, Quick Settings prevention, and existing two-phone Share/Receive flow on Android. CI cannot verify whether the user actually switched off Mobile Hotspot or disconnected Wi-Fi; those boxes are user attestations.
