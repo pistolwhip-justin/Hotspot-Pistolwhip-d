@@ -51,7 +51,7 @@ The point isn't to claim a magic carrier-policy bypass. Wi-Fi, Wi-Fi Direct, VPN
 
 ## 📱 Test APK — v0.4.4
 
-The v0.4.3 test build is published by GitHub Actions after the versioned workflow passes:
+The v0.4.4 test build will be published by GitHub Actions after the versioned workflow passes:
 
 - [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.4)
 - [Direct APK download](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.4/Hotspot-Pistolwhipd-v0.4.4-debug.apk)
