@@ -1,6 +1,6 @@
 # 📡 Hotspot Pistolwhip'd
 
-&nbsp;&nbsp;![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)&nbsp;&nbsp;&nbsp;&nbsp;![Maintained](https://img.shields.io/badge/maintained-active-green.svg)&nbsp;&nbsp;&nbsp;&nbsp;![Version](https://img.shields.io/badge/version-0.4.5-blueviolet.svg)
+&nbsp;&nbsp;![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)&nbsp;&nbsp;&nbsp;&nbsp;![Maintained](https://img.shields.io/badge/maintained-active-green.svg)&nbsp;&nbsp;&nbsp;&nbsp;![Version](https://img.shields.io/badge/version-0.4.6-blueviolet.svg)
 
 Welcome to **Hotspot Pistolwhip'd**—a little Wi-Fi Direct experiment built to make sharing and receiving a nearby phone's connection more explicit, without leaning on Android's usual hotspot/tethering flow. It is a standalone Android project, not *Phuck My Hotspot*; different app, different repository, different purpose.
 
@@ -49,15 +49,15 @@ The point isn't to claim a magic carrier-policy bypass. Wi-Fi, Wi-Fi Direct, VPN
 └── README.md
 ```
 
-## 📱 Test APK — v0.4.5
+## 📱 Test APK — v0.4.6
 
-The v0.4.5 checklist test build is published by GitHub Actions after the versioned workflow passes:
+The v0.4.6 receiver-routing test build is published by GitHub Actions after the versioned workflow passes:
 
-- [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.5)
-- [Direct APK download](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.5/Hotspot-Pistolwhipd-v0.4.5-debug.apk)
-- [SHA-256 checksum file](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.5/SHA256SUMS-v0.4.5.txt)
+- [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.6)
+- [Direct APK download](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.6/Hotspot-Pistolwhipd-v0.4.6-debug.apk)
+- [SHA-256 checksum file](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.6/SHA256SUMS-v0.4.6.txt)
 
-The v0.4.5 test build adds the Share and Receive preconnect checklists. Both confirmations in the relevant section are required before activation; an incomplete attempt shows a short message and leaves the role inactive. The same gate applies to Quick Settings tiles. The checklist is cleared when that role stops. The checkboxes are user confirmations, not automatic checks of Android's Mobile Hotspot or Wi-Fi state. This is a debug-signed sideload test APK—not a production release. Physical two-device acceptance remains pending.
+The v0.4.6 test build includes the v0.4.5 Share/Receive preconnect checklist and corrects the receiver's upstream network routing: the selected DIRECT-WHIP network is configured on the VPN Builder before TUN establishment, and the app process is temporarily bound to that P2P network for the native HevSocks5Tunnel sockets, restoring its previous binding on shutdown/failure. This is a debug-signed sideload test APK—not a production release. CI cannot verify end-to-end phone traffic; physical two-device acceptance remains pending.
 
 ## 📡 What the v0.4.5 checklist adds
 
@@ -85,7 +85,7 @@ Both items must be checked before Share or Receive starts. An incomplete toggle 
 6. Test TCP browsing, DNS and UDP-dependent apps through phone A; test IPv6 when supported by the group and upstream network.
 7. Test disconnect/reconnect, stop/start, multiple receivers, screen-off behavior and Samsung/One UI background restrictions.
 
-A green endpoint/tunnel indicator confirms the app's checks; it is not a substitute for testing ordinary apps' real traffic.
+A green endpoint/tunnel indicator confirms the app's checks; it is not a substitute for testing ordinary apps' real traffic. v0.4.6 specifically fixes the selected-network binding used by the native tunnel; confirm browsing on both phones rather than relying on the status indicator.
 
 ## ⚙️ Build from source
 
@@ -108,7 +108,7 @@ This repository follows the shared [development protocols](https://github.com/pi
 - Android/Samsung controls Wi-Fi Direct, Wi-Fi activation, network association and background execution; behavior varies by device and OS version.
 - Wi-Fi scan results may require location permission and Location Services. Some devices do not expose Wi-Fi Direct group-owner networks to ordinary Wi-Fi scanning or `WifiNetworkSpecifier`.
 - Android 10+ is required for the custom group SSID and app-assisted association.
-- Physical two-device TCP/UDP/DNS forwarding, IPv6 and long-duration Samsung behavior must be validated separately from CI.
+- Physical two-device TCP/UDP/DNS forwarding, IPv6 and long-duration Samsung behavior must be validated separately from CI. The v0.4.6 network-binding correction is not yet physically verified.
 - No kill switch is implemented; if the VPN service exits, Android may restore normal routing.
 - Detailed verbose radio statistics and automatic recovery/log-sharing are deferred.
 - AI, cloud relay, remote VPN server and traffic inspection are outside the approved scope.
