@@ -84,7 +84,7 @@ Both items must be checked before Share or Receive starts. An incomplete toggle 
 1. Install the same v0.4.5 APK on both phones.
 2. On phone A, enable Share and confirm the SSID is exactly DIRECT-WHIP-[phonename].
 3. Share the displayed QR or credentials using Android's Sharesheet.
-4. On phone B, tap Receive. If Wi-Fi is off, confirm the Toast and turn Wi-Fi on yourself. If the phone is not connected to DIRECT-WHIP, use the existing overlay to scan/select, scan the QR, enter credentials, or open Android Wi-Fi settings. Once DIRECT-WHIP is connected, tap Receive again if needed; the overlay should be skipped and VPN consent/endpoint checks should proceed.
+4. On phone B, tap Receive. If Wi-Fi is off, confirm the Toast and turn Wi-Fi on yourself. If the phone is not connected to DIRECT-WHIP, the existing overlay opens. Complete the Receive preconnect checklist before starting association from the overlay; then scan/select, scan the QR, enter credentials, or use Android Wi-Fi settings. Once DIRECT-WHIP is connected, tap Receive again if needed; the overlay should be skipped and VPN consent/endpoint checks should proceed.
 5. Approve Android's VPN permission.
 6. Test TCP browsing, DNS and UDP-dependent apps through phone A; test IPv6 when supported by the group and upstream network.
 7. Test disconnect/reconnect, stop/start, multiple receivers, screen-off behavior and Samsung/One UI background restrictions.
