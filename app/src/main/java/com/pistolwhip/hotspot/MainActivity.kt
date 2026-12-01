@@ -125,14 +125,16 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onReceive = { enabled ->
-                        if (enabled && !State.receiveChecklistComplete(this)) {
+                        if (!enabled) State.resetReceiveChecklist(this)
+                        toggleReceive(enabled)
+                    },
+                    onConnect = { ssid, password, autoReconnect ->
+                        if (!State.receiveChecklistComplete(this)) {
                             Toast.makeText(this, "Complete the Receive preconnect checklist first.", Toast.LENGTH_SHORT).show()
                         } else {
-                            if (!enabled) State.resetReceiveChecklist(this)
-                            toggleReceive(enabled)
+                            connectToWifiDirect(ssid, password, autoReconnect)
                         }
                     },
-                    onConnect = { ssid, password, autoReconnect -> connectToWifiDirect(ssid, password, autoReconnect) },
                     onScan = { scanWifiQr() },
                     onRefreshNetworks = { refreshWifiNetworks() },
                     onSelectNetwork = { selected -> credentialSsid = selected; credentialPassword = ""; showCredentialPasswordStep = true },
@@ -165,10 +167,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun toggleReceive(enabled: Boolean) {
-        if (enabled && !State.receiveChecklistComplete(this)) {
-            Toast.makeText(this, "Complete the Receive preconnect checklist first.", Toast.LENGTH_SHORT).show()
-            return
-        }
         if (!enabled) {
             startService(Intent(this, ReceiveService::class.java).setAction(ReceiveService.ACTION_STOP))
             stopService(Intent(this, TunnelVpnService::class.java))
@@ -188,7 +186,13 @@ class MainActivity : ComponentActivity() {
                 State.setReceiveMessage("Connect to a DIRECT-WHIP network to start Receive")
                 showCredentialDialog = true
             }
-            ReceivePreflight.Decision.START_RECEIVE -> ensureNearbyPermission(PendingAction.RECEIVE)
+            ReceivePreflight.Decision.START_RECEIVE -> {
+                if (!State.receiveChecklistComplete(this)) {
+                    Toast.makeText(this, "Complete the Receive preconnect checklist first.", Toast.LENGTH_SHORT).show()
+                    return
+                }
+                ensureNearbyPermission(PendingAction.RECEIVE)
+            }
         }
     }
 
@@ -395,7 +399,7 @@ class MainActivity : ComponentActivity() {
             val wifi = getSystemService(Context.WIFI_SERVICE) as WifiManager
             if (wifi.isWifiEnabled) startShareAfterWifiEnabled()
         }
-        if (State.receive(this) && !vpnConsentInProgress) {
+        if (State.receive(this) && !vpnConsentInProgress && !findConnectedDirectSsid().isNullOrBlank()) {
             val vpnIntent = VpnService.prepare(this)
             if (vpnIntent != null) {
                 vpnConsentInProgress = true
@@ -407,8 +411,10 @@ class MainActivity : ComponentActivity() {
         if (awaitingWifiSettingsReturn) {
             awaitingWifiSettingsReturn = false
             val wifi = getSystemService(Context.WIFI_SERVICE) as WifiManager
-            if (wifi.isWifiEnabled) {
+            if (wifi.isWifiEnabled && State.receiveChecklistComplete(this)) {
                 mainHandler.postDelayed({ openReceiveFlow() }, 10_000)
+            } else if (!State.receiveChecklistComplete(this)) {
+                State.setReceiveMessage("Complete the Receive preconnect checklist, then tap Receive again")
             } else {
                 State.setReceiveMessage("Wi-Fi is still off; enable it and tap Receive again")
             }
