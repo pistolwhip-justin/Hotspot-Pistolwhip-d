@@ -17,12 +17,6 @@ The point isn't to claim a magic carrier-policy bypass. Wi-Fi, Wi-Fi Direct, VPN
 - 🔁 **Two independent roles** — Share and Receive can be toggled separately.
 - 🧭 **Android remains in charge** — system Wi-Fi and VPN consent prompts are used where the OS requires them.
 
-## 🎨 Synthwave Icon
-
-![Hotspot Pistolwhip'd synthwave hotspot icon](docs/assets/hotspot-synthwave-icon.svg)
-
-The supplied 80s synthwave Wi-Fi artwork has been traced into a transparent, multicolor vector and applied to the app launcher/system icon and both Share/Receive Quick Settings tiles. The artwork uses neon purple, magenta and cyan; Android launchers or system surfaces may still apply their own mask or tint.
-
 ## 🚀 What it does
 
 - Share creates a Wi-Fi Direct group named **DIRECT-WHIP-[phonename]**.
