@@ -1,0 +1,155 @@
+name: Build and release Hotspot Pistolwhip'd 0.4.5 — Preconnect checklist
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-0.4.5
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      already_published: ${{ steps.release_guard.outputs.already_published }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refuse to mutate an existing versioned release
+        id: release_guard
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="v0.4.5"
+          apk="Hotspot-Pistolwhipd-v0.4.5-debug.apk"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets > release.json 2>/dev/null; then
+            if jq -e --arg name "$apk" '.assets[] | select(.name == $name)' release.json >/dev/null; then
+              echo "already_published=true" >> "$GITHUB_OUTPUT"
+              echo "The expected APK is already published; leaving the release unchanged."
+            else
+              echo "Release $tag exists but lacks $apk; refusing to overwrite or repair it." >&2
+              exit 1
+            fi
+          else
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+              echo "Tag $tag already exists without a verified release; refusing to move it." >&2
+              exit 1
+            fi
+            echo "already_published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up JDK 17
+        if: steps.release_guard.outputs.already_published != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download and verify pinned native tunnel libraries
+        if: steps.release_guard.outputs.already_published != 'true'
+        run: bash scripts/fetch-native-libs.sh
+
+      - name: Set up Gradle 8.9
+        if: steps.release_guard.outputs.already_published != 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Generate Gradle wrapper with distribution checksum
+        if: steps.release_guard.outputs.already_published != 'true'
+        run: gradle wrapper --gradle-version 8.9 --gradle-distribution-sha256-sum=d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab
+
+      - name: Build and run unit tests
+        if: steps.release_guard.outputs.already_published != 'true'
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest assembleDebug
+
+      - name: Name and checksum APK
+        if: steps.release_guard.outputs.already_published != 'true'
+        run: |
+          set -euo pipefail
+          cp app/build/outputs/apk/debug/app-debug.apk Hotspot-Pistolwhipd-v0.4.5-debug.apk
+          unzip -t Hotspot-Pistolwhipd-v0.4.5-debug.apk
+          sha256sum Hotspot-Pistolwhipd-v0.4.5-debug.apk > SHA256SUMS-v0.4.5.txt
+          cp docs/assets/hotspot-synthwave-icon.svg hotspot-synthwave-icon.svg
+
+      - name: Preserve APK, checksum and icon as CI artifacts
+        if: steps.release_guard.outputs.already_published != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hotspot-Pistolwhipd-v0.4.5-debug
+          path: |
+            Hotspot-Pistolwhipd-v0.4.5-debug.apk
+            SHA256SUMS-v0.4.5.txt
+            hotspot-synthwave-icon.svg
+          retention-days: 14
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.already_published != 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Refuse to overwrite a release created during the build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if gh release view v0.4.5 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v0.4.5 appeared during the build; refusing to overwrite it."
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hotspot-Pistolwhipd-v0.4.5-debug
+
+      - name: Publish v0.4.5 preconnect checklist test release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.4.5
+          target_commitish: ${{ github.sha }}
+          name: Hotspot Pistolwhip'd v0.4.5 — Preconnect checklist
+          prerelease: true
+          fail_on_unmatched_files: true
+          files: |
+            Hotspot-Pistolwhipd-v0.4.5-debug.apk
+            SHA256SUMS-v0.4.5.txt
+            hotspot-synthwave-icon.svg
+          make_latest: false
+          body: |
+            Preconnect checklist test release for Hotspot Pistolwhip'd.
+
+            - App version: 0.4.5 (versionCode 10)
+            - Added the requested Share and Receive preconnect instructions and checkboxes above each role card, in paragraph-sized text.
+            - Each role requires both confirmations before activation. An incomplete attempt displays a brief Toast and does not start the service.
+            - Quick Settings tile and service entry points enforce the same gate. Stopping a role clears its checklist.
+            - Checklist items are user attestations; Android radio/network state is not automatically verified by the checkbox.
+            - Debug-signed sideload test build, not a production release.
+
+            CI verifies pinned native-library checksums, unit tests, APK assembly, APK ZIP integrity, release assets and tag/source commit alignment. Physical checklist UX and two-device traffic still require real-device testing.
+
+      - name: Verify release tag, assets and source commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/commits/v0.4.5" --jq '.sha')"
+          test "$actual" = "$GITHUB_SHA"
+          gh release view v0.4.5 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx 'Hotspot-Pistolwhipd-v0.4.5-debug.apk'
+          gh release view v0.4.5 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx 'SHA256SUMS-v0.4.5.txt'
+          gh release view v0.4.5 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx 'hotspot-synthwave-icon.svg'
