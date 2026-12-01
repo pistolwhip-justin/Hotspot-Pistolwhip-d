@@ -3,6 +3,7 @@ package com.pistolwhip.hotspot
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
+import android.widget.Toast
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.EOFException
@@ -32,6 +33,11 @@ class ShareService : Service() {
             running.set(false)
             try { server?.close() } catch (_: Exception) { }
             wifiDirectGroup?.remove()
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (!State.shareChecklistComplete(this)) {
+            Toast.makeText(this, "Complete the Share preconnect checklist first.", Toast.LENGTH_SHORT).show()
             stopSelf()
             return START_NOT_STICKY
         }
