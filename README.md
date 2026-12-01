@@ -123,4 +123,4 @@ The receiver uses [HevSocks5Tunnel](https://github.com/heiher/hev-socks5-tunnel)
 
 ---
 
-Last updated: 2026-12-01
+Last updated: 2026-12-01 (v0.4.7 Receive preflight)
