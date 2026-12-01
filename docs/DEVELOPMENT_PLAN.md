@@ -98,3 +98,17 @@ Implementation:
 **Automated gate:** native library hashes, existing unit tests, debug APK assembly and ZIP integrity pass; versioned release workflow publishes v0.4.6 only from the exact main commit.
 
 **Device acceptance gate:** On two phones, connect Share to an internet-providing upstream; join DIRECT-WHIP on Receive; approve VPN; verify `ismyinternetworking.com` and normal HTTPS browsing; confirm DNS and UDP-dependent traffic; stop Receive and verify its previous process binding/routing is restored. This device gate is not satisfied by CI.
+
+
+## v0.4.7 — Dashboard Receive toggle preflight
+
+- On the dashboard Receive toggle, check Wi-Fi before requesting nearby-device permission or VPN consent.
+- If Wi-Fi is off, show the brief user-facing Toast and leave Receive inactive; do not attempt to enable Wi-Fi or open settings from this toggle.
+- If Wi-Fi is enabled but the current SSID is not DIRECT-WHIP (including disconnected), open the existing Receive connection overlay.
+- If DIRECT-WHIP is already connected, bypass the overlay and continue the existing VPN consent, endpoint validation and tunnel startup sequence.
+- Keep Share's Wi-Fi enable/settings behavior unchanged. Do not weaken endpoint checks or introduce a new network-selection/credential mechanism.
+- Add unit tests for Wi-Fi-off, disconnected/other SSID and connected DIRECT-WHIP decisions. Update README, requirements, decision record, test plan and dedicated release workflow.
+
+**Automated gate:** Receive preflight tests and existing unit tests pass; pinned native-library hashes pass; debug APK assembles; APK ZIP integrity passes; versioned release/tag source alignment and checksum are verified.
+
+**Device gate:** On the user's Android device, verify Wi-Fi off produces only the Toast and leaves Receive off; Wi-Fi on with no network or another SSID opens the existing overlay; already-connected DIRECT-WHIP bypasses the overlay and proceeds to VPN/endpoint checks. Physical two-phone traffic validation remains separate from this UI gate.
