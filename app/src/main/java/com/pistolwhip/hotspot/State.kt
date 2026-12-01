@@ -10,6 +10,10 @@ object State {
     private const val TUNNEL = "tunnel_active"
     private const val SHARE_HEALTHY = "share_healthy"
     private const val RECEIVE_HEALTHY = "receive_healthy"
+    private const val SHARE_CHECK_0 = "share_preconnect_0"
+    private const val SHARE_CHECK_1 = "share_preconnect_1"
+    private const val RECEIVE_CHECK_0 = "receive_preconnect_0"
+    private const val RECEIVE_CHECK_1 = "receive_preconnect_1"
 
     val shareActive = MutableStateFlow(false)
     val receiveActive = MutableStateFlow(false)
@@ -25,6 +29,37 @@ object State {
     fun share(context: Context) = context.getSharedPreferences(PREFS, 0).getBoolean(SHARE, false)
     fun receive(context: Context) = context.getSharedPreferences(PREFS, 0).getBoolean(RECEIVE, false)
     fun tunnel(context: Context) = context.getSharedPreferences(PREFS, 0).getBoolean(TUNNEL, false)
+
+    fun shareChecklist(context: Context): List<Boolean> {
+        val prefs = context.getSharedPreferences(PREFS, 0)
+        return listOf(prefs.getBoolean(SHARE_CHECK_0, false), prefs.getBoolean(SHARE_CHECK_1, false))
+    }
+
+    fun receiveChecklist(context: Context): List<Boolean> {
+        val prefs = context.getSharedPreferences(PREFS, 0)
+        return listOf(prefs.getBoolean(RECEIVE_CHECK_0, false), prefs.getBoolean(RECEIVE_CHECK_1, false))
+    }
+
+    fun shareChecklistComplete(context: Context) = PreconnectChecklistRules.shareReady(shareChecklist(context))
+    fun receiveChecklistComplete(context: Context) = PreconnectChecklistRules.receiveReady(receiveChecklist(context))
+
+    fun setShareChecklistItem(context: Context, index: Int, checked: Boolean) {
+        val key = when (index) { 0 -> SHARE_CHECK_0; 1 -> SHARE_CHECK_1; else -> return }
+        context.getSharedPreferences(PREFS, 0).edit().putBoolean(key, checked).apply()
+    }
+
+    fun setReceiveChecklistItem(context: Context, index: Int, checked: Boolean) {
+        val key = when (index) { 0 -> RECEIVE_CHECK_0; 1 -> RECEIVE_CHECK_1; else -> return }
+        context.getSharedPreferences(PREFS, 0).edit().putBoolean(key, checked).apply()
+    }
+
+    fun resetShareChecklist(context: Context) {
+        context.getSharedPreferences(PREFS, 0).edit().remove(SHARE_CHECK_0).remove(SHARE_CHECK_1).apply()
+    }
+
+    fun resetReceiveChecklist(context: Context) {
+        context.getSharedPreferences(PREFS, 0).edit().remove(RECEIVE_CHECK_0).remove(RECEIVE_CHECK_1).apply()
+    }
 
     fun refresh(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, 0)
@@ -52,13 +87,13 @@ object State {
     fun setShare(context: Context, value: Boolean) {
         context.getSharedPreferences(PREFS, 0).edit().putBoolean(SHARE, value).apply()
         shareActive.value = value
-        if (!value) { setShareHealthy(context, false); clearShareCredentials(); setShareAddress(""); setSharePeerCount(0) }
+        if (!value) { setShareHealthy(context, false); clearShareCredentials(); setShareAddress(""); setSharePeerCount(0); resetShareChecklist(context) }
     }
 
     fun setReceive(context: Context, value: Boolean) {
         context.getSharedPreferences(PREFS, 0).edit().putBoolean(RECEIVE, value).apply()
         receiveActive.value = value
-        if (!value) { setReceiveHealthy(context, false); setReceiveMessage("Not connected"); setReceiveSsid("") }
+        if (!value) { setReceiveHealthy(context, false); setReceiveMessage("Not connected"); setReceiveSsid(""); resetReceiveChecklist(context) }
     }
 
     fun setTunnel(context: Context, value: Boolean) {
