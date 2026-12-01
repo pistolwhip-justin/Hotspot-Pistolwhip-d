@@ -1,6 +1,6 @@
 # 📡 Hotspot Pistolwhip'd
 
-&nbsp;&nbsp;![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)&nbsp;&nbsp;&nbsp;&nbsp;![Maintained](https://img.shields.io/badge/maintained-active-green.svg)&nbsp;&nbsp;&nbsp;&nbsp;![Version](https://img.shields.io/badge/version-0.4.3-blueviolet.svg)
+&nbsp;&nbsp;![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)&nbsp;&nbsp;&nbsp;&nbsp;![Maintained](https://img.shields.io/badge/maintained-active-green.svg)&nbsp;&nbsp;&nbsp;&nbsp;![Version](https://img.shields.io/badge/version-0.4.4-blueviolet.svg)
 
 Welcome to **Hotspot Pistolwhip'd**—a little Wi-Fi Direct experiment built to make sharing and receiving a nearby phone's connection more explicit, without leaning on Android's usual hotspot/tethering flow. It is a standalone Android project, not *Phuck My Hotspot*; different app, different repository, different purpose.
 
@@ -49,19 +49,19 @@ The point isn't to claim a magic carrier-policy bypass. Wi-Fi, Wi-Fi Direct, VPN
 └── README.md
 ```
 
-## 📱 Test APK — v0.4.3
+## 📱 Test APK — v0.4.4
 
 The v0.4.3 test build is published by GitHub Actions after the versioned workflow passes:
 
-- [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.3)
-- [Direct APK download](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.3/Hotspot-Pistolwhipd-v0.4.3-debug.apk)
-- [SHA-256 checksum file](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.3/SHA256SUMS-v0.4.3.txt)
+- [GitHub Release page](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/tag/v0.4.4)
+- [Direct APK download](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.4/Hotspot-Pistolwhipd-v0.4.4-debug.apk)
+- [SHA-256 checksum file](https://github.com/pistolwhip-justin/Hotspot-Pistolwhip-d/releases/download/v0.4.4/SHA256SUMS-v0.4.4.txt)
 
-This is a debug-signed sideload test APK—not a production release. Physical two-device acceptance remains pending.
+The v0.4.4 test build includes a pure-black background behind the synthwave artwork in the launcher and both Quick Settings tiles. This is a debug-signed sideload test APK—not a production release. Physical two-device acceptance remains pending.
 
 ## 🧪 Two-phone test
 
-1. Install the same v0.4.3 APK on both phones.
+1. Install the same v0.4.4 APK on both phones.
 2. On phone A, enable Share and confirm the SSID is exactly DIRECT-WHIP-[phonename].
 3. Share the displayed QR or credentials using Android's Sharesheet.
 4. On phone B, enable Receive, scan/select the network, and complete the password/connection step. If app-assisted association isn't available, connect in Android Wi-Fi settings and return to Receive.
