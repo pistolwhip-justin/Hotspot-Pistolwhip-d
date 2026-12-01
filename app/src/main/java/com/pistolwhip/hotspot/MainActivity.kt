@@ -176,24 +176,20 @@ class MainActivity : ComponentActivity() {
             return
         }
         val wifi = getSystemService(Context.WIFI_SERVICE) as WifiManager
-        if (!wifi.isWifiEnabled) {
-            State.setReceiveMessage("Wi-Fi needs to be turned on before Receive can start")
-            Toast.makeText(this, "Wi-Fi needs to be turned on", Toast.LENGTH_SHORT).show()
-            return
+        when (ReceivePreflight.decide(wifi.isWifiEnabled, findConnectedDirectSsid())) {
+            ReceivePreflight.Decision.WIFI_OFF -> {
+                State.setReceiveMessage("Wi-Fi needs to be turned on before Receive can start")
+                Toast.makeText(this, "Wi-Fi needs to be turned on", Toast.LENGTH_SHORT).show()
+            }
+            ReceivePreflight.Decision.CONNECT_TO_DIRECT -> {
+                credentialSsid = ""
+                credentialPassword = ""
+                showCredentialPasswordStep = false
+                State.setReceiveMessage("Connect to a DIRECT-WHIP network to start Receive")
+                showCredentialDialog = true
+            }
+            ReceivePreflight.Decision.START_RECEIVE -> ensureNearbyPermission(PendingAction.RECEIVE)
         }
-
-        // A Receive tap is a preflight, not an unconditional VPN launch.
-        // Only a currently connected DIRECT-WHIP network may proceed to VPN consent.
-        if (findConnectedDirectSsid().isNullOrBlank()) {
-            credentialSsid = ""
-            credentialPassword = ""
-            showCredentialPasswordStep = false
-            State.setReceiveMessage("Connect to a DIRECT-WHIP network to start Receive")
-            showCredentialDialog = true
-            return
-        }
-
-        ensureNearbyPermission(PendingAction.RECEIVE)
     }
 
     private fun ensureNearbyPermission(action: PendingAction) {
