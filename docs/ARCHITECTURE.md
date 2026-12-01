@@ -70,3 +70,18 @@ A green service indicator is not a guarantee that arbitrary app traffic has been
 ## Preconnect checklist and activation gate (v0.4.5)
 
 The dashboard places each role's preconnect instruction and two checkboxes directly above its existing role card, using paragraph-sized text. Share confirms Mobile Hotspot is off and Wi-Fi is on but not connected to a Wi-Fi network. Receive confirms Wi-Fi is on and disconnected, plus the user's intention to select a network beginning with `DIRECT-WHIP` after enabling Receive. Checkbox values are stored in the app's existing private preferences so the Quick Settings tiles and service entry points can enforce the same gate. An incomplete attempt shows a short Toast and does not start the service. Stopping a role clears that role's checklist so the user confirms again next time. These are explicit user confirmations; the app does not claim to automatically verify the mobile-hotspot state or that Wi-Fi is disconnected.
+
+
+## v0.4.6 — Native tunnel upstream routing correction
+
+The v0.4.5 receiver incorrectly called `VpnService.setUnderlyingNetworks(arrayOf(network))` before `Builder.establish()`. Android documents that this service method only succeeds after the VPN is established; before establishment, the network must be supplied through `VpnService.Builder.setUnderlyingNetworks()`. In addition, the selected underlying network is descriptive/system routing metadata and does not automatically bind sockets created internally by the native HevSocks5Tunnel engine.
+
+The v0.4.6 correction:
+
+1. Requires the selected DIRECT-WHIP `Network` for a receiver tunnel.
+2. Supplies it to `Builder.setUnderlyingNetworks()` before establishing the TUN interface.
+3. Binds the app process to that local-only Wi-Fi Direct network before starting the native engine, so its internally-created SOCKS TCP/UDP sockets reach the Share phone rather than the receiver's default network.
+4. Preserves the app-UID VPN exclusion to avoid recursive TUN routing.
+5. Restores the process's previous network binding after native shutdown or startup failure.
+
+This is a code-level routing correction supported by Android's API contract. It still requires the user's physical two-phone test to verify end-to-end forwarding on the target devices.
