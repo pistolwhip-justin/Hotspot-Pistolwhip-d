@@ -118,12 +118,12 @@ jobs:
         with:
           name: Hotspot-Pistolwhipd-v0.4.7-debug
 
-      - name: Publish v0.4.7 receiver network-binding test release
+      - name: Publish v0.4.7 Receive preflight test release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.4.7
           target_commitish: ${{ github.sha }}
-          name: Hotspot Pistolwhip'd v0.4.7 — Receiver network binding
+          name: Hotspot Pistolwhip'd v0.4.7 — Receive toggle preflight
           prerelease: true
           fail_on_unmatched_files: true
           files: |
