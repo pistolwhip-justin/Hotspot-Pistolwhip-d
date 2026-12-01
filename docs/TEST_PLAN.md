@@ -112,12 +112,12 @@ Do not mark end-to-end forwarding as device-verified until the above test is com
 - Wi-Fi enabled with a matching `DIRECT-WHIP-` SSID selects the Receive startup path.
 
 ### Physical-device UI checks
-1. Complete the existing Receive preconnect checklist.
-2. Turn Wi-Fi off, tap Receive, and verify the Toast says Wi-Fi needs to be turned on; Receive remains inactive and the app does not open settings or attempt radio enablement.
-3. Turn Wi-Fi on but remain disconnected; tap Receive and verify the existing connection overlay appears.
-4. Connect to a non-DIRECT-WHIP Wi-Fi network; tap Receive and verify the same overlay appears.
+1. With the Receive preconnect checklist incomplete and Wi-Fi off, tap Receive; verify the Wi-Fi-required Toast appears first, Receive remains inactive, and the app does not open settings or attempt radio enablement.
+2. Turn Wi-Fi on but remain disconnected; tap Receive and verify the existing connection overlay appears.
+3. Connect to a non-DIRECT-WHIP Wi-Fi network; tap Receive and verify the same overlay appears.
+4. Verify an incomplete Receive checklist prevents actual association/start from the overlay with the existing checklist Toast. Complete the checklist before proceeding.
 5. Connect to a DIRECT-WHIP network before tapping Receive; verify the overlay is skipped and the existing VPN consent/endpoint validation/tunnel flow proceeds.
 6. Verify endpoint failure still prevents tunnel health from turning green and VPN/tunnel establishment is not falsely reported as successful.
-7. Confirm Share's existing Wi-Fi behavior and the Share/Receive checklists are unchanged.
+7. Confirm Share's existing Wi-Fi behavior and the Share/Receive checklist text/requirements are unchanged.
 
 CI verifies decision logic and build integrity only. The UI paths and real two-device tunnel traffic require physical-device testing.
