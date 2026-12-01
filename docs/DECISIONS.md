@@ -88,3 +88,9 @@
 - Decision: Receive displays recent DIRECT-WHIP scan results, QR scanning and manual entry; selecting a network/QR advances to a password screen with Auto reconnect checked by default. Android owns association and reconnection while the app's network request remains active. The app does not persist credentials or run a retry loop.
 - Rationale: Make the association flow discoverable while retaining Android's user-approved network control and the existing no-credential-persistence privacy boundary.
 - Status: Implemented in v0.4.0 source; physical association and tunnel verification pending
+
+## D-016 — Pure-black synthwave icon background
+- Date: 2026-12-01
+- Decision: Use a solid pure-black (#000000) background behind the synthwave artwork in the launcher/app icon and both Share/Receive Quick Settings tile icons; the published artwork SVG also uses the same black background.
+- Rationale: The artwork does not present well against white or transparent backgrounds.
+- Status: Approved by user; source updated for v0.4.4 test build.
