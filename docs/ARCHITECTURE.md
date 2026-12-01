@@ -65,3 +65,8 @@ A green service indicator is not a guarantee that arbitrary app traffic has been
 - The Share SOCKS endpoint is unauthenticated and is intended only for the private Wi-Fi Direct group. It binds to the P2P interface and checks peer subnet.
 - No cloud relay, remote VPN server, TLS interception, traffic inspection, browsing-history collection, automatic log upload or AI service is part of this phase.
 - No kill switch is implemented; if the VPN exits, Android may restore normal routing.
+
+
+## Preconnect checklist and activation gate (v0.4.5)
+
+The dashboard places each role's preconnect instruction and two checkboxes directly above its existing role card, using paragraph-sized text. Share confirms Mobile Hotspot is off and Wi-Fi is on but not connected to a Wi-Fi network. Receive confirms Wi-Fi is on and disconnected, plus the user's intention to select a network beginning with `DIRECT-WHIP` after enabling Receive. Checkbox values are stored in the app's existing private preferences so the Quick Settings tiles and service entry points can enforce the same gate. An incomplete attempt shows a short Toast and does not start the service. Stopping a role clears that role's checklist so the user confirms again next time. These are explicit user confirmations; the app does not claim to automatically verify the mobile-hotspot state or that Wi-Fi is disconnected.
