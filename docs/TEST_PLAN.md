@@ -102,3 +102,22 @@ CI success is not physical-device acceptance. Physical two-device association an
 7. Disconnect/reconnect the P2P network and verify the native tunnel does not report active if its upstream binding fails.
 
 Do not mark end-to-end forwarding as device-verified until the above test is completed on the user's phones.
+
+
+## v0.4.7 — Receive dashboard toggle preflight
+
+### Automated decision tests
+- Wi-Fi disabled always returns the Wi-Fi-off decision, even if a DIRECT-WHIP SSID value is supplied.
+- Wi-Fi enabled with no connected DIRECT-WHIP SSID (null/disconnected or another SSID) selects the existing connection overlay.
+- Wi-Fi enabled with a matching `DIRECT-WHIP-` SSID selects the Receive startup path.
+
+### Physical-device UI checks
+1. Complete the existing Receive preconnect checklist.
+2. Turn Wi-Fi off, tap Receive, and verify the Toast says Wi-Fi needs to be turned on; Receive remains inactive and the app does not open settings or attempt radio enablement.
+3. Turn Wi-Fi on but remain disconnected; tap Receive and verify the existing connection overlay appears.
+4. Connect to a non-DIRECT-WHIP Wi-Fi network; tap Receive and verify the same overlay appears.
+5. Connect to a DIRECT-WHIP network before tapping Receive; verify the overlay is skipped and the existing VPN consent/endpoint validation/tunnel flow proceeds.
+6. Verify endpoint failure still prevents tunnel health from turning green and VPN/tunnel establishment is not falsely reported as successful.
+7. Confirm Share's existing Wi-Fi behavior and the Share/Receive checklists are unchanged.
+
+CI verifies decision logic and build integrity only. The UI paths and real two-device tunnel traffic require physical-device testing.
